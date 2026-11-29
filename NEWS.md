@@ -77,6 +77,13 @@
 * Fixed delegation in the deprecated `document_waves()` wrapper.
 * Modernized documentation and substantially extended regression
   test coverage for survey import and documentation.
+* Consolidated structural validation of value harmonization
+  mappings and retained target code–label consistency checks.
+* Replaced deprecated `distinct_all()` calls with `distinct()`.
+* Removed the remaining `assertthat` assertions from crosswalk
+  construction and value harmonization.
+* Extended regression tests for invalid mappings, many-to-one
+  recoding and data frame mapping specifications
 
 Added regression tests for all six improvements. Public
 function signatures remain unchanged, and no new package

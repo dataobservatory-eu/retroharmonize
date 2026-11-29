@@ -77,7 +77,6 @@ export(val_label_normalize)
 export(var_label_normalize)
 import(rlang)
 import(vctrs)
-importFrom(assertthat,assert_that)
 importFrom(cli,cat_line)
 importFrom(dataset,
   "identifier<-",

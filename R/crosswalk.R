@@ -352,23 +352,23 @@ is.crosswalk_table <- function(ctable) {
 
   if (all(mapping_columns %in% names(ctable))) {
     contradictions <- ctable %>%
-      dplyr::filter(!is.na(val_numeric_orig)) %>%
+      dplyr::filter(!is.na(.data$val_numeric_orig)) %>%
       dplyr::distinct(
-        id,
-        var_name_orig,
-        var_name_target,
-        val_numeric_orig,
-        val_numeric_target,
-        val_label_target
+        .data$id,
+        .data$var_name_orig,
+        .data$var_name_target,
+        .data$val_numeric_orig,
+        .data$val_numeric_target,
+        .data$val_label_target
       ) %>%
       dplyr::group_by(
-        id,
-        var_name_orig,
-        var_name_target,
-        val_numeric_orig
+        .data$id,
+        .data$var_name_orig,
+        .data$var_name_target,
+        .data$val_numeric_orig
       ) %>%
       dplyr::tally() %>%
-      dplyr::filter(n > 1L) %>%
+      dplyr::filter(.data$n > 1L) %>%
       dplyr::ungroup()
 
     if (nrow(contradictions) > 0L) {

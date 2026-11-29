@@ -200,3 +200,100 @@ test_that("harmonize_values works with overlapping labels", {
     c("mentioned", "not_mentioned", "do_not_know", "inap")
   )
 })
+
+
+test_that("harmonize_values rejects unequal mapping lengths", {
+  x <- labelled::labelled_spss(
+    x = c(1, 2),
+    labels = c("Yes" = 1, "No" = 2)
+  )
+
+  expect_error(
+    harmonize_values(
+      x,
+      harmonize_labels = list(
+        from = c("^yes", "^no"),
+        to = "answer",
+        numeric_values = c(1, 2)
+      )
+    ),
+    "equal length"
+  )
+})
+
+
+test_that("harmonize_values rejects contradictory target codes", {
+  x <- labelled::labelled_spss(
+    x = c(1, 2),
+    labels = c("Yes" = 1, "No" = 2)
+  )
+
+  expect_error(
+    harmonize_values(
+      x,
+      harmonize_labels = list(
+        from = c("^yes", "^no"),
+        to = c("answer", "answer"),
+        numeric_values = c(1, 2)
+      )
+    ),
+    "multiple numeric values"
+  )
+})
+
+
+test_that("harmonize_values permits many-to-one mappings", {
+  x <- labelled::labelled_spss(
+    x = c(1, 2, 3),
+    labels = c(
+      "Strongly agree" = 1,
+      "Somewhat agree" = 2,
+      "Disagree" = 3
+    )
+  )
+
+  result <- harmonize_values(
+    x,
+    harmonize_labels = list(
+      from = c("^strongly", "^somewhat", "^disagree"),
+      to = c("agree", "agree", "disagree"),
+      numeric_values = c(1, 1, 0)
+    ),
+    na_values = NULL
+  )
+
+  expect_equal(
+    vctrs::vec_data(result),
+    c(1, 1, 0)
+  )
+
+  expect_equal(
+    as_character(result),
+    c("agree", "agree", "disagree")
+  )
+})
+
+
+test_that("harmonize_values accepts data frame mappings", {
+  x <- labelled::labelled_spss(
+    x = c(1, 2, 1),
+    labels = c("Yes" = 1, "No" = 2)
+  )
+
+  mapping <- data.frame(
+    from = c("^yes", "^no"),
+    to = c("yes", "no"),
+    numeric_values = c(1, 0)
+  )
+
+  result <- harmonize_values(
+    x,
+    harmonize_labels = mapping,
+    na_values = NULL
+  )
+
+  expect_equal(
+    vctrs::vec_data(result),
+    c(1, 0, 1)
+  )
+})

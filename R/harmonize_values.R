@@ -66,8 +66,7 @@
 #'   na_values = c("do_not_know" = 99997, "inap" = 99999)
 #' )
 #'
-#' @importFrom assertthat assert_that
-#' @importFrom dplyr arrange distinct distinct_all filter if_else
+#' @importFrom dplyr arrange distinct filter if_else
 #' @importFrom dplyr left_join mutate select
 #' @importFrom haven labelled_spss
 #' @importFrom labelled labelled na_range na_values
@@ -141,6 +140,11 @@ harmonize_values_internal <- function(
   fixed = FALSE,
   original_x_name = deparse(substitute(x))
 ) {
+  if (!is.null(harmonize_labels)) {
+    validate_harmonize_labels(harmonize_labels)
+    validate_target_codes(harmonize_labels)
+  }
+
   if (is.null(na_values)) input_na_values <- NULL
 
   if (is.null(na_values)[1] | is.na(na_values)[1]) {
@@ -155,56 +159,6 @@ harmonize_values_internal <- function(
     harmonize_labels <- harmonize_labels[
       c("from", "to", "numeric_values")
     ]
-  }
-
-  validate_label_list <- function(label_list) {
-    assert_that(
-      all(c("from", "to", "numeric_values") %in% names(label_list)),
-      msg = paste0(
-        "The harmonize_labels list must have ",
-        "'from', 'to', and 'numeric_values' vectors."
-      )
-    )
-
-    ll_lengths <- vapply(
-      label_list[c("from", "to", "numeric_values")],
-      length,
-      numeric(1)
-    )
-
-    assert_that(
-      length(unique(ll_lengths)) == 1,
-      msg = paste0(
-        "The 'from', 'to', and 'numeric_values' vectors ",
-        "must be of equal length, currently it is: ",
-        paste(ll_lengths, collapse = ", ")
-      )
-    )
-
-    ll <- as_tibble(
-      label_list[c("from", "to", "numeric_values")]
-    )
-
-    for (l in unique(label_list$to)) {
-      matched_numeric_value <- ll %>%
-        filter(.data$to == l) %>%
-        distinct(.data$to, .data$numeric_values) %>%
-        pull(.data$numeric_values)
-
-      assert_that(
-        length(matched_numeric_value) == 1,
-        msg = paste0(
-          "in harmonized_list ", l,
-          " is matched with multiple numeric values: <",
-          paste(matched_numeric_value, collapse = ","),
-          ">"
-        )
-      )
-    }
-  }
-
-  if (!is.null(harmonize_labels)) {
-    validate_label_list(label_list = harmonize_labels)
   }
 
   if (is.null(id)) {
@@ -224,8 +178,7 @@ harmonize_values_internal <- function(
     harmonize_label <- original_x_name
   }
 
-  if (!is.null(harmonize_labels) &
-    validate_harmonize_labels(harmonize_labels)) {
+  if (!is.null(harmonize_labels)) {
     harmonize_labels <- tibble::as_tibble(harmonize_labels) %>%
       select(all_of(c("from", "to", "numeric_values")))
   }
@@ -277,7 +230,7 @@ harmonize_values_internal <- function(
       )
     }
 
-    code_table <- dplyr::distinct_all(original_values)
+    code_table <- dplyr::distinct(original_values)
     str <- code_table$orig_labels
     code_table$new_labels <- NA_character_
     code_table$new_values <- NA_real_
@@ -333,7 +286,7 @@ harmonize_values_internal <- function(
   }
 
   code_table <- code_table %>%
-    distinct_all() %>%
+    distinct() %>%
     dplyr::arrange(.data$new_values)
 
   new_value_table <- original_values %>%
@@ -441,9 +394,71 @@ harmonize_values_internal <- function(
     paste0(attr(return_value, "id"), "_values")
   ) <- original_numeric_values
 
-  assertthat::assert_that(
-    inherits(return_value, "haven_labelled_spss")
-  )
+  if (!inherits(return_value, "haven_labelled_spss")) {
+    stop("Harmonization did not return a labelled SPSS vector.",
+      call. = FALSE
+    )
+  }
 
   return_value
+}
+
+
+#' Validate target value code consistency
+#'
+#' @param label_list A structurally validated harmonization mapping.
+#' @return Invisibly `TRUE`, or an error for inconsistent target codes.
+#' @keywords internal
+#' @noRd
+validate_target_codes <- function(label_list) {
+  ll <- tibble::as_tibble(
+    label_list[c("from", "to", "numeric_values")]
+  )
+
+  for (l in unique(label_list$to)) {
+    matched_numeric_value <- ll %>%
+      dplyr::filter(.data$to == l) %>%
+      dplyr::distinct(.data$to, .data$numeric_values) %>%
+      dplyr::pull(.data$numeric_values)
+
+    if (length(matched_numeric_value) != 1L) {
+      stop(
+        paste0(
+          "in harmonized_list ", l,
+          " is matched with multiple numeric values: <",
+          paste(matched_numeric_value, collapse = ","), ">"
+        ),
+        call. = FALSE
+      )
+    }
+  }
+
+  invisible(TRUE)
+}
+
+
+#' Extract a labelled vector's original coding
+#'
+#' Create a table of distinct observed values and their labels,
+#' initializing the target coding from the original coding.
+#'
+#' @param x A labelled vector.
+#'
+#' @return A tibble containing `x`, `new_values`, `orig_labels`,
+#'   and `new_labels`.
+#' @keywords internal
+#' @importFrom tibble tibble
+#' @importFrom dplyr distinct
+#' @noRd
+get_labelled_attributes <- function(x) {
+  values <- vctrs::vec_data(x)
+  labels <- as_character(x)
+
+  tibble::tibble(
+    x = values,
+    new_values = values,
+    orig_labels = labels,
+    new_labels = labels
+  ) %>%
+    dplyr::distinct()
 }

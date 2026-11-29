@@ -56,6 +56,16 @@ survey <- read_rds(
 cb <- create_codebook(survey = survey)
 head(cb)
 
+examples_dir <- system.file("examples", package = "retroharmonize")
+survey_files <- dir(
+  examples_dir,
+  pattern = "\\\\.rds$",
+  full.names = TRUE
+)
+
+example_surveys <- read_surveys(survey_paths = survey_files)
+
+head(codebook_surveys_create(example_surveys))
 \donttest{
 examples_dir <- system.file("examples", package = "retroharmonize")
 survey_files <- dir(

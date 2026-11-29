@@ -31,12 +31,12 @@ Unlabelled
 ZA
 Zenodo
 afrobarometer
+assertthat
 binded
 codebook
 codebooks
 codelist
 codelists
-coercions
 correspnds
 csv
 dataa
@@ -54,7 +54,7 @@ dta
 dublincore
 eurobarometer
 faciliate
-inap
+harmonisation
 inheritted
 interoperable
 labelled
@@ -70,14 +70,12 @@ operationalized
 perl
 por
 pre
-programatically
 rOpenGov
 rOpenSci
 rda
 rds
 readRDS
 relabelling
-reproducability
 retroharmoinze
 rlang
 rowid
