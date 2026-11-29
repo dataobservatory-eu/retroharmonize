@@ -43,6 +43,9 @@
   identifier handling.
 * Improved preservation of survey metadata and consistency
   of exported filenames.
+* Fixed `remove_na_range()` to preserve missing value
+  definitions whenever observations fall within the
+  defined missing value interval.
 
 Added regression tests for all six improvements. Public
 function signatures remain unchanged, and no new package

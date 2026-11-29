@@ -2,47 +2,48 @@
 % Please edit documentation in R/concatenate.R
 \name{concatenate}
 \alias{concatenate}
-\title{Concatenate haven_labelled_spss vectors}
+\title{Concatenate compatible labelled vectors}
 \usage{
 concatenate(x, y)
 }
 \arguments{
-\item{x}{A haven_labelled_spss vector.}
+\item{x}{A labelled vector.}
 
-\item{y}{A haven_labelled_spss vector.}
+\item{y}{A labelled vector of the same class as `x`.}
 }
 \value{
-A concatenated haven_labelled_spss vector. Returns an error
-if the attributes do not match. Gives a warning when only the variable
-label do not match.
+A concatenated labelled vector.
 }
 \description{
-Concatenate haven_labelled_spss vectors
+Concatenate two labelled vectors with compatible classes,
+value labels and missing value definitions.
+}
+\details{
+Value code-label associations and missing value definitions
+must be equivalent. Their ordering may differ.
+
+If variable labels differ, the label of `x` takes precedence
+and a warning is issued. If only one variable label is
+available, that label is retained.
+
+Survey identifiers and compatible survey-specific metadata
+are retained.
 }
 \examples{
-v1 <- labelled::labelled(
-  c(3, 4, 4, 3, 8, 9),
-  c(YES = 3, NO = 4, `WRONG LABEL` = 8, REFUSED = 9)
-)
-v2 <- labelled::labelled(
-  c(4, 3, 3, 9),
-  c(YES = 3, NO = 4, `WRONG LABEL` = 8, REFUSED = 9)
-)
-s1 <- haven::labelled_spss(
-  x = unclass(v1), # remove labels from earlier defined
-  labels = labelled::val_labels(v1), # use the labels from earlier defined
-  na_values = NULL,
-  na_range = 8:9,
-  label = "Variable Example"
+x <- haven::labelled_spss(
+  c(1, 2, 99),
+  labels = c(yes = 1, no = 2, missing = 99),
+  na_values = 99,
+  label = "Survey question"
 )
 
-s2 <- haven::labelled_spss(
-  x = unclass(v2), # remove labels from earlier defined
-  labels = labelled::val_labels(v2), # use the labels from earlier defined
-  na_values = NULL,
-  na_range = 8:9,
-  label = "Variable Example"
+y <- haven::labelled_spss(
+  c(2, 1),
+  labels = c(yes = 1, no = 2, missing = 99),
+  na_values = 99,
+  label = "Survey question"
 )
-concatenate(s1, s2)
+
+concatenate(x, y)
 }
 \concept{joining functions}

@@ -1,176 +1,222 @@
-#' @title Concatenate haven_labelled_spss vectors
+#' Concatenate compatible labelled vectors
 #'
-#' @param x A haven_labelled_spss vector.
-#' @param y A haven_labelled_spss vector.
-#' @return A concatenated haven_labelled_spss vector. Returns an error
-#' if the attributes do not match. Gives a warning when only the variable
-#' label do not match.
-#' @importFrom labelled labelled val_labels
-#' @importFrom haven labelled_spss is.labelled
-#' @examples
-#' v1 <- labelled::labelled(
-#'   c(3, 4, 4, 3, 8, 9),
-#'   c(YES = 3, NO = 4, `WRONG LABEL` = 8, REFUSED = 9)
-#' )
-#' v2 <- labelled::labelled(
-#'   c(4, 3, 3, 9),
-#'   c(YES = 3, NO = 4, `WRONG LABEL` = 8, REFUSED = 9)
-#' )
-#' s1 <- haven::labelled_spss(
-#'   x = unclass(v1), # remove labels from earlier defined
-#'   labels = labelled::val_labels(v1), # use the labels from earlier defined
-#'   na_values = NULL,
-#'   na_range = 8:9,
-#'   label = "Variable Example"
-#' )
+#' Concatenate two labelled vectors with compatible classes,
+#' value labels and missing value definitions.
 #'
-#' s2 <- haven::labelled_spss(
-#'   x = unclass(v2), # remove labels from earlier defined
-#'   labels = labelled::val_labels(v2), # use the labels from earlier defined
-#'   na_values = NULL,
-#'   na_range = 8:9,
-#'   label = "Variable Example"
-#' )
-#' concatenate(s1, s2)
-#' @importFrom haven labelled_spss labelled
+#' @details
+#' Value code-label associations and missing value definitions
+#' must be equivalent. Their ordering may differ.
+#'
+#' If variable labels differ, the label of `x` takes precedence
+#' and a warning is issued. If only one variable label is
+#' available, that label is retained.
+#'
+#' Survey identifiers and compatible survey-specific metadata
+#' are retained.
+#'
+#' @param x A labelled vector.
+#' @param y A labelled vector of the same class as `x`.
+#'
+#' @return A concatenated labelled vector.
 #' @family joining functions
+#' @examples
+#' x <- haven::labelled_spss(
+#'   c(1, 2, 99),
+#'   labels = c(yes = 1, no = 2, missing = 99),
+#'   na_values = 99,
+#'   label = "Survey question"
+#' )
+#'
+#' y <- haven::labelled_spss(
+#'   c(2, 1),
+#'   labels = c(yes = 1, no = 2, missing = 99),
+#'   na_values = 99,
+#'   label = "Survey question"
+#' )
+#'
+#' concatenate(x, y)
 #' @export
-
 concatenate <- function(x, y) {
   validate_concatenate(x, y)
 
-  label_x <- attr(x, "label")
-  label_y <- attr(y, "label")
+  label_x <- labelled::var_label(x)
+  label_y <- labelled::var_label(y)
 
-  if (xor(is.null(label_x), is.null(label_y))) {
-    if (is.null(label_x)) {
-      attr(x, "label") <- label_y
+  if (is.null(label_x) && !is.null(label_y)) {
+    warning(
+      "The variable label of y <",
+      label_y,
+      "> will be used as variable label.",
+      call. = FALSE
+    )
 
-      warning(
-        "The variable label of y <",
-        label_y,
-        "> will be used as variable label."
-      )
-    } else {
-      warning(
-        "The variable label of x <",
-        label_x,
-        "> will be used as variable label."
-      )
-    }
-  } else if (!isTRUE(all.equal(label_x, label_y))) {
+    label_x <- label_y
+  } else if (!is.null(label_x) && is.null(label_y)) {
+    warning(
+      "The variable label of x <",
+      label_x,
+      "> will be used as variable label.",
+      call. = FALSE
+    )
+  } else if (!identical(label_x, label_y)) {
     warning(
       "The variable labels are not the same, <",
       label_x,
-      "> of x will be used."
+      "> of x will be used.",
+      call. = FALSE
     )
   }
 
-  joining_attributes(x, y)
+  result <- joining_attributes(x, y)
+  attr(result, "label") <- label_x
+
+  result
 }
 
+#' Validate compatibility of labelled vectors
+#'
+#' Check that two labelled vectors have compatible classes,
+#' value code-label associations and missing value definitions.
+#'
+#' Variable labels are not checked because differences in
+#' variable labels are resolved by [concatenate()].
+#'
+#' @inheritParams concatenate
+#'
+#' @return Invisibly returns TRUE if validation succeeds.
+#'   Otherwise, raises an informative error.
 #' @keywords internal
+#' @noRd
 validate_concatenate <- function(x, y) {
-  if (!all(c(haven::is.labelled(x), haven::is.labelled(y)))) {
-    stop("Both arguments must be labelled")
-  }
-
-  if (sum(is.labelled_spss(x), is.labelled_spss(y)) == 1) {
-    if (!is.labelled_spss(x)) {
-      x_na_values <- labelled::na_values(y)
-      y_labels <- labelled::val_labels(y)
-
-      x <- convert_to_labelled_spss(x, y_labels[y_labels %in% x_na_values])
-    }
-  }
-
-  if (is.null(attr(x, "na_range"))) {
-    # na_range consistency check
-    if (!is.null(attr(y, "na_range"))) {
-      stop("The first (x) na_range is NULL, the second (y) is not.")
-    }
-  } else if (is.null(attr(y, "na_range"))) {
-    stop("The second (y) na_range is NULL, the first (x) is not.")
-  } else {
-    if (any(attr(x, "na_range") != attr(y, "na_range"))) {
-      stop("The na_range attribute must be equal.")
-    }
-  }
-
-  if (is.null(attr(x, "na_values"))) {
-    if (!is.null(attr(y, "na_values"))) {
-      stop("The first (x) na_values is NULL, the second (y) is not.")
-    }
-  } else if (is.null(attr(y, "na_values"))) {
-    stop("The second (y) na_values is NULL, the first (x) is not.")
-  } else {
-    if (any(attr(x, "na_values") != attr(y, "na_values"))) {
-      stop("The na_values attribute must be equal.")
-    }
-  }
-
-  if (!haven::is.labelled(x) && haven::is.labelled(y)) {
-    stop("Both x and y must be labelled.")
-  }
-
-  if (!all(class(x) == class(y))) {
+  if (!is.labelled(x) || !is.labelled(y)) {
     stop(
-      "class(x)=",
-      paste(class(x), collapse = ","),
-      "\nbut class(y)=", paste(class(y), collapse = ",")
+      "Both arguments must be labelled.",
+      call. = FALSE
     )
   }
+
+  if (!identical(class(x), class(y))) {
+    stop(
+      "The classes of x and y must be equal.",
+      call. = FALSE
+    )
+  }
+
+  labels_x <- labelled::val_labels(x)
+  labels_y <- labelled::val_labels(y)
+
+  if (length(labels_x) > 0L) {
+    labels_x <- labels_x[order(labels_x, names(labels_x))]
+  }
+
+  if (length(labels_y) > 0L) {
+    labels_y <- labels_y[order(labels_y, names(labels_y))]
+  }
+
+  if (!identical(labels_x, labels_y)) {
+    stop(
+      "The value code-label mappings must be equal.",
+      call. = FALSE
+    )
+  }
+
+  if (!setequal(
+    labelled::na_values(x),
+    labelled::na_values(y)
+  )) {
+    stop(
+      "The na_values attribute must be equal.",
+      call. = FALSE
+    )
+  }
+
+  if (!identical(
+    labelled::na_range(x),
+    labelled::na_range(y)
+  )) {
+    stop(
+      "The na_range attribute must be equal.",
+      call. = FALSE
+    )
+  }
+
+  invisible(TRUE)
 }
 
+#' Concatenate observations and compatible attributes
+#'
+#' Combine the underlying observations of two compatible
+#' labelled vectors. Preserve their shared metadata and
+#' survey-specific attributes.
+#'
+#' @inheritParams concatenate
+#'
+#' @return A concatenated labelled vector.
 #' @keywords internal
+#' @noRd
 joining_attributes <- function(x, y) {
-  s1 <- attributes(x)
-  s2 <- attributes(y)
+  attributes_x <- attributes(x)
+  attributes_y <- attributes(y)
 
-  same_attributes <- intersect(
-    names(s1),
-    names(s2)
+  result <- vctrs::vec_c(
+    vctrs::vec_data(x),
+    vctrs::vec_data(y)
   )
 
-  compare_attributes <- vapply(
-    same_attributes,
-    function(attr_name) {
-      isTRUE(
-        setequal(
-          s1[[attr_name]],
-          s2[[attr_name]]
-        )
+  # Preserve compatible semantic attributes from x.
+  semantic_attributes <- c(
+    "class",
+    "labels",
+    "label",
+    "na_values",
+    "na_range"
+  )
+
+  for (attribute_name in semantic_attributes) {
+    attr(result, attribute_name) <-
+      attributes_x[[attribute_name]]
+  }
+
+  # Preserve survey identifiers.
+  attr(result, "id") <- unique(c(
+    attributes_x[["id"]],
+    attributes_y[["id"]]
+  ))
+
+  # Structural and semantic attributes are handled separately.
+  excluded_attributes <- c(
+    semantic_attributes,
+    "id",
+    "names",
+    "dim",
+    "dimnames"
+  )
+
+  metadata_names <- setdiff(
+    union(names(attributes_x), names(attributes_y)),
+    excluded_attributes
+  )
+
+  for (attribute_name in metadata_names) {
+    value_x <- attributes_x[[attribute_name]]
+    value_y <- attributes_y[[attribute_name]]
+
+    if (is.null(value_x)) {
+      attr(result, attribute_name) <- value_y
+    } else if (is.null(value_y)) {
+      attr(result, attribute_name) <- value_x
+    } else if (identical(value_x, value_y)) {
+      attr(result, attribute_name) <- value_x
+    } else {
+      stop(
+        paste0(
+          "Incompatible metadata attribute: ",
+          attribute_name
+        ),
+        call. = FALSE
       )
-    },
-    logical(1)
-  )
-
-  matching_arguments <- names(
-    compare_attributes[compare_attributes]
-  )
-
-  c_vector <- structure(
-    vctrs::vec_c(
-      vctrs::vec_data(x),
-      vctrs::vec_data(y)
-    ),
-    id = c(
-      attr(x, "id"),
-      attr(y, "id")
-    )
-  )
-
-  for (i in matching_arguments) {
-    attr(c_vector, i) <- attr(x, i)
+    }
   }
 
-  for (x_attr in setdiff(names(s1), names(s2))) {
-    attr(c_vector, x_attr) <- attr(x, x_attr)
-  }
-
-  for (y_attr in setdiff(names(s2), names(s1))) {
-    attr(c_vector, y_attr) <- attr(y, y_attr)
-  }
-
-  c_vector
+  result
 }
