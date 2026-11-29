@@ -2,7 +2,7 @@
 % Please edit documentation in R/read_spss.R
 \name{read_spss}
 \alias{read_spss}
-\title{Read SPSS survey files}
+\title{Read an SPSS survey file}
 \usage{
 read_spss(
   file,
@@ -16,77 +16,86 @@ read_spss(
 \arguments{
 \item{file}{Path to an SPSS survey file.}
 
-\item{user_na}{Logical. Should user-defined missing values be imported?
-Defaults to `TRUE`.}
+\item{user_na}{Logical. Preserve user-defined missing
+values and their definitions? Defaults to `TRUE`.}
 
-\item{dataset_bibentry}{Optional bibliographic metadata created with
-[dataset::dublincore()] or [dataset::datacite()].}
+\item{dataset_bibentry}{Optional bibliographic metadata
+created with [dataset::dublincore()] or
+[dataset::datacite()].}
 
-\item{id}{Optional survey identifier. Defaults to the file name
-without extension.}
+\item{id}{Optional survey identifier. Defaults to
+the filename without its extension.}
 
-\item{doi}{Optional DOI identifier.}
+\item{doi}{Optional DOI identifier for the survey.}
 
-\item{.name_repair}{Strategy for repairing invalid or duplicated
-column names. Passed to [haven::read_spss()].}
+\item{.name_repair}{Column name repair strategy passed
+to [haven::read_spss()].}
 }
 \value{
-A `survey` object inheriting from `data.frame` and `tbl_df`.
+A [survey_df()] object with survey metadata,
+  labelled variables and provenance attributes.
 
-Variable labels are stored in the `"label"` attribute of each variable.
+  Additional attributes include:
 
-Additional provenance metadata are stored as attributes, including:
+  - `id`: survey identifier.
+  - `doi`: DOI identifier, when available.
+  - `filename`: original source filename.
+  - `object_size`: size of the imported data in bytes.
+  - `source_file_size`: size of the source file in bytes.
 
-- `"id"`
-- `"doi"`
-- `"object_size"`
-- `"source_file_size"`
+  An unreadable file returns an empty [survey()] object.
 }
 \description{
-Import SPSS survey files in `.sav`, `.zsav`, or `.por` format and
-convert them into harmonized `survey` objects with preserved metadata,
-labelled variables, and provenance information.
+Import an SPSS survey file in `.sav`, `.zsav` or `.por`
+format with harmonized variable labels, value labels,
+missing value definitions and survey metadata.
 }
 \details{
-This function wraps [haven::read_spss()] and adds:
+This function wraps [haven::read_spss()] and adds
+survey-specific observation identifiers, harmonized
+labelled vectors and provenance metadata.
 
-- error handling,
-- harmonized survey metadata,
-- `rowid` creation and normalization,
-- preservation of variable labels,
-- conversion of labelled SPSS vectors,
-- handling of malformed labelled variables,
-- and provenance metadata.
+Variables with value labels or user-defined missing
+value definitions are converted to
+`labelled_spss_survey` vectors.
 
+User-defined missing codes and missing ranges are
+preserved when `user_na = TRUE`, even when the
+source variable has no value labels.
 
-`read_sav()` reads both `.sav` and `.zsav` files.
-`read_por()` reads portable SPSS `.por` files.
-`read_spss()` automatically dispatches to the appropriate importer
-based on file extension.
+When `user_na = FALSE`, user-defined missing values
+are converted to ordinary `NA` values by haven.
 
-Variables that inherit from `haven_labelled` but do not contain
-valid label definitions are converted to standard numeric or
-character vectors.
+Labelled numeric or character variables without
+value labels or missing value definitions are
+converted to ordinary vectors.
 
-If a file cannot be imported, the function returns an empty
-`survey` object and emits a warning.
+Variable labels and original column order are
+preserved. A `rowid` column is added as the first
+variable, with observation identifiers prefixed by
+the survey identifier.
+
+If an existing file cannot be imported by haven,
+an empty survey is returned with a warning.
+Nonexistent files raise an error.
 }
 \examples{
-\donttest{
 path <- system.file(
   "examples",
-  "iris.sav",
-  package = "haven"
+  "iris1.sav",
+  package = "retroharmonize"
 )
 
 survey_object <- read_spss(path)
 
 attr(survey_object, "id")
 attr(survey_object, "filename")
-}
 
 }
 \seealso{
+[read_surveys()], [read_dta()], [read_rds()],
+  [labelled_spss_survey()]
+
 Other import functions:
 \code{\link[=harmonize_survey_variables]{harmonize_survey_variables()}},
 \code{\link[=pull_survey]{pull_survey()}},

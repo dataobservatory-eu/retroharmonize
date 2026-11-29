@@ -117,8 +117,7 @@ importFrom(glue,glue)
 importFrom(haven,
   format_tagged_na,
   is.labelled,
-  labelled_spss,
-  read_spss
+  labelled_spss
 )
 importFrom(here,here)
 importFrom(labelled,
@@ -154,10 +153,7 @@ importFrom(tibble,
   rowid_to_column,
   tibble
 )
-importFrom(tidyselect,
-  all_of,
-  everything
-)
+importFrom(tidyselect,all_of)
 importFrom(utils,
   bibentry,
   head,

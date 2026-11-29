@@ -1,237 +1,189 @@
-#' Read SPSS survey files
+#' Read an SPSS survey file
 #'
-#' Import SPSS survey files in `.sav`, `.zsav`, or `.por` format and
-#' convert them into harmonized `survey` objects with preserved metadata,
-#' labelled variables, and provenance information.
-#'
-#' This function wraps [haven::read_spss()] and adds:
-#'
-#' - error handling,
-#' - harmonized survey metadata,
-#' - `rowid` creation and normalization,
-#' - preservation of variable labels,
-#' - conversion of labelled SPSS vectors,
-#' - handling of malformed labelled variables,
-#' - and provenance metadata.
+#' Import an SPSS survey file in `.sav`, `.zsav` or `.por`
+#' format with harmonized variable labels, value labels,
+#' missing value definitions and survey metadata.
 #'
 #' @details
-#' `read_sav()` reads both `.sav` and `.zsav` files.
-#' `read_por()` reads portable SPSS `.por` files.
-#' `read_spss()` automatically dispatches to the appropriate importer
-#' based on file extension.
+#' This function wraps [haven::read_spss()] and adds
+#' survey-specific observation identifiers, harmonized
+#' labelled vectors and provenance metadata.
 #'
-#' Variables that inherit from `haven_labelled` but do not contain
-#' valid label definitions are converted to standard numeric or
-#' character vectors.
+#' Variables with value labels or user-defined missing
+#' value definitions are converted to
+#' `labelled_spss_survey` vectors.
 #'
-#' If a file cannot be imported, the function returns an empty
-#' `survey` object and emits a warning.
+#' User-defined missing codes and missing ranges are
+#' preserved when `user_na = TRUE`, even when the
+#' source variable has no value labels.
+#'
+#' When `user_na = FALSE`, user-defined missing values
+#' are converted to ordinary `NA` values by haven.
+#'
+#' Labelled numeric or character variables without
+#' value labels or missing value definitions are
+#' converted to ordinary vectors.
+#'
+#' Variable labels and original column order are
+#' preserved. A `rowid` column is added as the first
+#' variable, with observation identifiers prefixed by
+#' the survey identifier.
+#'
+#' If an existing file cannot be imported by haven,
+#' an empty survey is returned with a warning.
+#' Nonexistent files raise an error.
 #'
 #' @param file Path to an SPSS survey file.
-#' @param user_na Logical. Should user-defined missing values be imported?
-#'   Defaults to `TRUE`.
-#' @param dataset_bibentry Optional bibliographic metadata created with
-#'   [dataset::dublincore()] or [dataset::datacite()].
-#' @param id Optional survey identifier. Defaults to the file name
-#'   without extension.
-#' @param doi Optional DOI identifier.
-#' @param .name_repair Strategy for repairing invalid or duplicated
-#'   column names. Passed to [haven::read_spss()].
+#' @param user_na Logical. Preserve user-defined missing
+#'   values and their definitions? Defaults to `TRUE`.
+#' @param dataset_bibentry Optional bibliographic metadata
+#'   created with [dataset::dublincore()] or
+#'   [dataset::datacite()].
+#' @param id Optional survey identifier. Defaults to
+#'   the filename without its extension.
+#' @param doi Optional DOI identifier for the survey.
+#' @param .name_repair Column name repair strategy passed
+#'   to [haven::read_spss()].
 #'
-#' @return
-#' A `survey` object inheriting from `data.frame` and `tbl_df`.
+#' @return A [survey_df()] object with survey metadata,
+#'   labelled variables and provenance attributes.
 #'
-#' Variable labels are stored in the `"label"` attribute of each variable.
+#'   Additional attributes include:
 #'
-#' Additional provenance metadata are stored as attributes, including:
+#'   - `id`: survey identifier.
+#'   - `doi`: DOI identifier, when available.
+#'   - `filename`: original source filename.
+#'   - `object_size`: size of the imported data in bytes.
+#'   - `source_file_size`: size of the source file in bytes.
 #'
-#' - `"id"`
-#' - `"doi"`
-#' - `"object_size"`
-#' - `"source_file_size"`
+#'   An unreadable file returns an empty [survey()] object.
 #'
 #' @family import functions
+#' @seealso [read_surveys()], [read_dta()], [read_rds()],
+#'   [labelled_spss_survey()]
 #'
 #' @examples
-#' \donttest{
 #' path <- system.file(
 #'   "examples",
-#'   "iris.sav",
-#'   package = "haven"
+#'   "iris1.sav",
+#'   package = "retroharmonize"
 #' )
 #'
 #' survey_object <- read_spss(path)
 #'
 #' attr(survey_object, "id")
 #' attr(survey_object, "filename")
-#' }
-#'
-#' @importFrom assertthat assert_that
-#' @importFrom dplyr across bind_cols mutate select
-#' @importFrom fs path_ext_remove path_file
-#' @importFrom haven read_spss
-#' @importFrom labelled var_label var_label<-
-#' @importFrom purrr safely
-#' @importFrom tibble as_tibble rowid_to_column
-#' @importFrom tidyselect all_of everything
-#' @importFrom utils object.size
 #'
 #' @export
-
 read_spss <- function(file,
                       user_na = TRUE,
                       dataset_bibentry = NULL,
                       id = NULL,
                       doi = NULL,
                       .name_repair = "unique") {
-  # to do: with ...
-  # skip = NULL,
-  # col_select = NULL
-  # n_max =NULL
-  # col_select_input <- col_select
-  # how to pass on optional parameters?
-
   source_file_info <- valid_file_info(file)
+  filename <- fs::path_file(file)
 
-  safely_read_haven_spss <- safely(.f = haven::read_spss)
-
-  tmp <- safely_read_haven_spss(
+  result <- purrr::safely(haven::read_spss)(
     file = file,
     user_na = user_na,
     .name_repair = .name_repair
   )
 
-  if (!is.null(tmp$error)) {
-    warning(tmp$error, "\nReturning an empty survey.")
-    return(
-      survey(data.frame(), id = "Could not read file", filename = fs::path_file(file), doi = doi)
+  if (!is.null(result$error)) {
+    warning(
+      conditionMessage(result$error),
+      "\nReturning an empty survey.",
+      call. = FALSE
     )
-  } else {
-    tmp <- tmp$result
+
+    return(
+      survey(
+        data.frame(),
+        id = "Could not read file",
+        filename = filename,
+        doi = doi
+      )
+    )
   }
 
-  tmp <- tmp %>%
-    tibble::rowid_to_column(var = "rowid")
-
-  all_vars <- names(tmp)
-
-  assert_that(length(all_vars) > 0,
-    msg = "The SPSS file has no names."
-  )
-
-  filename <- path_file(file)
+  tmp <- result$result
 
   if (is.null(id)) {
-    id <- path_ext_remove(filename)
+    id <- fs::path_ext_remove(filename)
   }
 
   if (is.null(doi) && "doi" %in% names(tmp)) {
     doi <- tmp$doi[1]
   }
 
+  tmp <- tibble::rowid_to_column(tmp, var = "rowid")
+
   tmp$rowid <- paste0(id, "_", tmp$rowid)
 
-
-  labelled::var_label(
-    tmp$rowid
-  ) <- "Unique ID"
-
-  label_orig <- lapply(tmp, labelled::var_label)
-
-  converted <- tmp[
-    !vapply(
-      tmp,
-      function(x) is.null(attr(x, "labels")),
-      logical(1)
-    )
-  ]
-
-  converted <- converted[
-    vapply(
-      converted,
-      function(x) length(attr(x, "labels")) > 0,
-      logical(1)
-    )
-  ]
-
-  converted <- converted %>%
-    mutate(
-      across(
-        everything(),
-        ~ as_labelled_spss_survey(.x, id)
-      )
-    )
-
-  not_converted <- tmp %>%
-    select(-all_of(names(converted)))
-
-  convert_fake_labelled <- function(x) {
-    # Fake labelled cases do not have labels, and they confuse the labelling functions
-    # They should be immediately imported as non-labelled vectors
-
-    if (!inherits(x, "haven_labelled")) {
-      return(x)
-    }
-
-    if (inherits(x, "double") & length(attr(x, "labels")) == 0) {
-      as_numeric(x)
-    } else if (inherits(x, "character") & length(attr(x, "labels")) == 0) {
-      as_character(x)
-    } else {
-      x
-    }
-  }
-
-  not_converted <- not_converted %>%
-    mutate(
-      across(
-        everything(),
-        convert_fake_labelled
-      )
-    )
-
-  if (ncol(converted) == 0) {
-    return_df <- not_converted
-  } else if (ncol(not_converted) == 0) {
-    return_df <- converted
-  } else {
-    return_df <- bind_cols(not_converted, converted)
-  }
-
-  return_df <- return_df %>%
-    select(all_of(all_vars))
+  labelled::var_label(tmp$rowid) <- "Unique ID"
 
   original_labels <- lapply(
-    label_orig,
+    tmp,
     function(x) {
-      if (is.null(x)) "" else x
+      label <- labelled::var_label(x)
+      if (is.null(label)) "" else label
     }
   )
 
-  for (i in seq_along(return_df)) {
-    # Only labelled classes will have a label
-    labelled::var_label(return_df[[i]]) <- original_labels[[i]]
+  for (i in seq_along(tmp)) {
+    x <- tmp[[i]]
+
+    if (inherits(x, "haven_labelled")) {
+      has_value_labels <- length(labelled::val_labels(x)) > 0L
+      has_na_values <- length(labelled::na_values(x)) > 0L
+      has_na_range <- length(labelled::na_range(x)) > 0L
+
+      if (has_value_labels || has_na_values || has_na_range) {
+        x <- labelled_spss_survey(
+          x = vctrs::vec_data(x),
+          labels = labelled::val_labels(x),
+          label = original_labels[[i]],
+          na_values = labelled::na_values(x),
+          na_range = labelled::na_range(x),
+          id = id,
+          name_orig = names(tmp)[i]
+        )
+      } else if (is.double(x)) {
+        x <- as.numeric(x)
+      } else if (is.character(x)) {
+        x <- as.character(x)
+      }
+    }
+
+    labelled::var_label(x) <- original_labels[[i]]
+
+    tmp[[i]] <- x
   }
 
   persistent_id <- if (!is.null(doi)) doi else id
 
   return_survey <- survey_df(
-    return_df,
+    tmp,
     dataset_bibentry = dataset_bibentry,
     filename = filename,
     identifier = persistent_id
   )
 
-  object_size <- as.numeric(object.size(as_tibble(return_df)))
-  attr(return_survey, "object_size") <- object_size
-  attr(return_survey, "source_file_size") <- source_file_info$size
+  attr(return_survey, "object_size") <-
+    as.numeric(utils::object.size(tibble::as_tibble(tmp)))
 
+  attr(return_survey, "source_file_size") <-
+    source_file_info$size
 
   if (dataset::dataset_title(return_survey) == "Untitled Dataset") {
-    dataset::dataset_title(return_survey, overwrite = TRUE) <- "Untitled Survey"
+    dataset::dataset_title(
+      return_survey,
+      overwrite = TRUE
+    ) <- "Untitled Survey"
   }
 
-  ## For backward compatibility
+  # Retain backward-compatible survey metadata.
   attr(return_survey, "id") <- id
   attr(return_survey, "doi") <- doi
 
