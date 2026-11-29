@@ -2,8 +2,7 @@
 % Please edit documentation in R/read_surveys.R
 \name{read_surveys}
 \alias{read_surveys}
-\alias{read_survey}
-\title{Read survey files into memory or save as `.rds`}
+\title{Read survey files into memory or save as RDS files}
 \usage{
 read_surveys(
   survey_paths,
@@ -13,90 +12,100 @@ read_surveys(
   dois = NULL,
   ...
 )
-
-read_survey(
-  file_path,
-  .f = NULL,
-  export_path = NULL,
-  doi = NULL,
-  id = NULL,
-  ...
-)
 }
 \arguments{
-\item{survey_paths}{A character vector containing full or relative
-paths to survey files.}
+\item{survey_paths}{A character vector of paths to
+survey files.}
 
-\item{.f}{Import function to use. When `NULL`, the appropriate
-  import function is selected automatically from the file
-  extension.
+\item{.f}{An import function, a supported import function
+name, or `NULL` for automatic format detection.}
 
-  Supported formats are:
+\item{export_path}{Optional directory where imported
+surveys are saved as RDS files.}
 
-  \describe{
-    \item{`.sav`, `.por`}{[read_spss()]}
-    \item{`.dta`}{[read_dta()]}
-    \item{`.rds`}{[read_rds()]}
-    \item{`.csv`}{[read_csv()]}
-  }}
+\item{ids}{Optional character vector of survey identifiers,
+with one element per supplied file.}
 
-\item{export_path}{Optional path where imported surveys should
-be saved as `.rds` files. Defaults to `NULL`.}
+\item{dois}{Optional character vector of DOI identifiers,
+with one element per supplied file.}
 
-\item{ids}{Optional survey identifiers.}
-
-\item{dois}{Optional DOI identifiers for the imported surveys.}
-
-\item{...}{Additional arguments passed to the import function.}
+\item{...}{Additional arguments passed to the import
+function.}
 }
 \value{
-If `export_path = NULL`, a list of imported survey objects.
+A list containing one element per existing input file.
 
-If `export_path` is provided, a character vector containing
-exported `.rds` file names.
+When `export_path` is `NULL`, the elements are
+[survey()] or [survey_df()] objects.
 
-Imported surveys are returned as data frame-like
-[survey()] objects with metadata attributes retained for
-reproducible workflows.
+When export succeeds, the corresponding list elements
+contain the exported RDS filenames.
+
+Import errors may result in `NULL` elements.
 }
 \description{
-Import one or more survey files into R using a consistent survey
-import workflow. The function supports SPSS (`.sav`, `.por`),
-Stata (`.dta`), R (`.rds`), and CSV files.
+Import one or more survey files using a consistent
+survey import interface.
 }
 \details{
-Use [read_survey()] to import a single survey file and
-`read_surveys()` to import multiple files in a loop.
+When `.f` is `NULL`, the import function is selected
+automatically from the file extension, regardless of case.
 
-When `export_path` is `NULL`, imported surveys are returned as
-a list in memory. When `export_path` is a valid directory,
-imported surveys are saved as `.rds` files with
-[base::saveRDS()].
+The supported formats and corresponding import functions are:
 
-Files that cannot be imported are skipped gracefully. A message
-is printed and `NULL` is returned for the affected file.
+\describe{
+  \item{`.sav`, `.por`}{[read_spss()]}
+  \item{`.dta`}{[read_dta()]}
+  \item{`.rds`}{[read_rds()]}
+  \item{`.csv`}{[read_csv()]}
+}
+
+Alternatively, supply a supported import function name
+or a function object through `.f`.
+
+Custom import functions must accept a file path as their
+first argument and return a survey object. Additional
+arguments are forwarded to the import function.
+
+Missing files are excluded with a warning. If none of
+the supplied files exist, an error is raised.
+
+Errors raised during import are reported and a `NULL`
+element is returned for the affected file.
+
+When `export_path` is supplied, imported surveys are
+saved using [base::saveRDS()]. If the export directory
+does not exist, the survey is returned in memory with
+a warning.
 }
 \examples{
-file1 <- system.file(
+examples_dir <- system.file(
   "examples",
-  "ZA7576.rds",
   package = "retroharmonize"
 )
 
-file2 <- system.file(
-  "examples",
-  "ZA5913.rds",
-  package = "retroharmonize"
+survey_files <- list.files(
+  examples_dir,
+  pattern = "\\\\.rds$",
+  full.names = TRUE
+)
+
+surveys <- read_surveys(survey_files)
+
+surveys <- read_surveys(
+  survey_files,
+  .f = "read_rds"
 )
 
 surveys <- read_surveys(
-  c(file1, file2),
-  .f = "read_rds"
+  survey_files,
+  .f = read_rds
 )
 
 }
 \seealso{
-[read_survey()], [survey()]
+[survey()], [survey_df()], [read_rds()],
+  [read_spss()], [read_dta()], [read_csv()]
 
 Other import functions:
 \code{\link[=harmonize_survey_variables]{harmonize_survey_variables()}},
@@ -107,4 +116,3 @@ Other import functions:
 \code{\link[=read_spss]{read_spss()}}
 }
 \concept{import functions}
-\keyword{internal}

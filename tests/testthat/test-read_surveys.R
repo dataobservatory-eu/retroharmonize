@@ -156,3 +156,231 @@ test_that("read_surveys() propagates ids and dois", {
     "ZA7576"
   )
 })
+
+
+test_that("read_survey accepts an import function object", {
+  file <- tempfile(fileext = ".rds")
+  on.exit(unlink(file), add = TRUE)
+
+  saveRDS(data.frame(q1 = 1:3), file)
+
+  custom_importer <- function(file_path, ...) {
+    survey(
+      data.frame(rowid = 1:5, q1 = 1:5),
+      id = "custom_survey",
+      filename = basename(file_path)
+    )
+  }
+
+  result <- read_survey(
+    file_path = file,
+    .f = custom_importer
+  )
+
+  expect_true(is.survey(result))
+  expect_equal(nrow(result), 5L)
+  expect_equal(attr(result, "id"), "custom_survey")
+})
+
+
+test_that("read_survey accepts a supported import function name", {
+  file <- system.file(
+    "examples",
+    "ZA7576.rds",
+    package = "retroharmonize"
+  )
+
+  result <- read_survey(
+    file_path = file,
+    .f = "read_rds"
+  )
+
+  expect_true(is.survey(result))
+  expect_equal(attr(result, "filename"), "ZA7576.rds")
+})
+
+
+test_that("read_survey rejects unknown import function names", {
+  file <- tempfile(fileext = ".rds")
+  on.exit(unlink(file), add = TRUE)
+
+  saveRDS(data.frame(q1 = 1:3), file)
+
+  expect_error(
+    read_survey(
+      file_path = file,
+      .f = "unknown_importer"
+    ),
+    "Unknown import function"
+  )
+})
+
+
+test_that("read_survey rejects invalid importer specifications", {
+  file <- tempfile(fileext = ".rds")
+  on.exit(unlink(file), add = TRUE)
+
+  saveRDS(data.frame(q1 = 1:3), file)
+
+  expect_error(
+    read_survey(file_path = file, .f = 123),
+    "Import function"
+  )
+
+  expect_error(
+    read_survey(
+      file_path = file,
+      .f = c("read_rds", "read_csv")
+    ),
+    "Import function"
+  )
+})
+
+
+test_that("read_survey forwards additional importer arguments", {
+  file <- tempfile(fileext = ".rds")
+  on.exit(unlink(file), add = TRUE)
+
+  saveRDS(data.frame(q1 = 1:3), file)
+
+  custom_importer <- function(file_path, multiplier, ...) {
+    survey(
+      data.frame(
+        rowid = 1:3,
+        q1 = (1:3) * multiplier
+      ),
+      id = "custom_survey",
+      filename = basename(file_path)
+    )
+  }
+
+  result <- read_survey(
+    file_path = file,
+    .f = custom_importer,
+    multiplier = 10
+  )
+
+  expect_equal(result$q1, c(10, 20, 30))
+})
+
+
+test_that("read_surveys forwards custom import functions", {
+  file <- tempfile(fileext = ".rds")
+  on.exit(unlink(file), add = TRUE)
+
+  saveRDS(data.frame(q1 = 1:3), file)
+
+  custom_importer <- function(file_path, ...) {
+    survey(
+      data.frame(rowid = 1:5, q1 = 1:5),
+      id = "custom_survey",
+      filename = basename(file_path)
+    )
+  }
+
+  result <- read_surveys(
+    survey_paths = file,
+    .f = custom_importer
+  )
+
+  expect_length(result, 1L)
+  expect_true(is.survey(result[[1]]))
+  expect_equal(nrow(result[[1]]), 5L)
+})
+
+
+test_that("read_surveys rejects mismatched identifier lengths", {
+  files <- c(
+    system.file(
+      "examples",
+      "ZA5913.rds",
+      package = "retroharmonize"
+    ),
+    system.file(
+      "examples",
+      "ZA7576.rds",
+      package = "retroharmonize"
+    )
+  )
+
+  expect_error(
+    read_surveys(
+      survey_paths = files,
+      ids = "survey_1"
+    ),
+    "Length of 'ids'"
+  )
+})
+
+
+test_that("read_surveys rejects mismatched DOI lengths", {
+  files <- c(
+    system.file(
+      "examples",
+      "ZA5913.rds",
+      package = "retroharmonize"
+    ),
+    system.file(
+      "examples",
+      "ZA7576.rds",
+      package = "retroharmonize"
+    )
+  )
+
+  expect_error(
+    read_surveys(
+      survey_paths = files,
+      dois = "10.1234/example"
+    ),
+    "Length of 'dois'"
+  )
+})
+
+
+test_that("find_import_function ignores extension case", {
+  expect_equal(find_import_function("test.SAV"), "read_spss")
+  expect_equal(find_import_function("test.POR"), "read_spss")
+  expect_equal(find_import_function("test.DTA"), "read_dta")
+  expect_equal(find_import_function("test.RDS"), "read_rds")
+  expect_equal(find_import_function("test.CSV"), "read_csv")
+})
+
+
+test_that("read_survey returns NULL after an import failure", {
+  file <- tempfile(fileext = ".rds")
+  on.exit(unlink(file), add = TRUE)
+
+  saveRDS(data.frame(q1 = 1:3), file)
+
+  failing_importer <- function(file_path, ...) {
+    stop("Simulated import failure")
+  }
+
+  result <- suppressMessages(
+    read_survey(
+      file_path = file,
+      .f = failing_importer
+    )
+  )
+
+  expect_null(result)
+})
+
+
+test_that("read_survey returns to memory if export is unavailable", {
+  file <- system.file(
+    "examples",
+    "ZA7576.rds",
+    package = "retroharmonize"
+  )
+
+  expect_warning(
+    result <- read_survey(
+      file_path = file,
+      export_path = tempfile()
+    ),
+    "returning to memory"
+  )
+
+  expect_true(is.survey(result))
+})
