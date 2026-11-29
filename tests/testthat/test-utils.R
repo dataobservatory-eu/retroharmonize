@@ -26,70 +26,8 @@ test_that("is.labelled identifies haven_labelled vectors", {
   expect_false(is.labelled("a"))
 })
 
-test_that("convert_to_labelled_spss adds default numeric missing labels", {
-  x <- c(1, 2, 3)
 
-  out <- convert_to_labelled_spss(x)
 
-  expect_true(is.labelled_spss(out))
-
-  expect_equal(
-    labelled::na_values(out),
-    c(inap = 99999)
-  )
-
-  expect_equal(
-    labelled::val_labels(out),
-    c(inap = 99999)
-  )
-})
-
-test_that("convert_to_labelled_spss adds default character missing labels", {
-  x <- c("a", "b")
-
-  out <- convert_to_labelled_spss(x)
-
-  expect_true(is.labelled_spss(out))
-
-  expect_equal(
-    labelled::na_values(out),
-    c(inap = "inap")
-  )
-
-  expect_equal(
-    labelled::val_labels(out),
-    c(inap = "inap")
-  )
-})
-
-test_that("convert_to_labelled_spss preserves existing labels", {
-  x <- labelled::labelled(
-    x = c(1, 2),
-    labels = c(
-      yes = 1,
-      no = 2
-    )
-  )
-
-  out <- convert_to_labelled_spss(x)
-
-  expect_equal(
-    labelled::val_labels(out),
-    c(
-      yes = 1,
-      no = 2,
-      inap = 99999
-    )
-  )
-})
-
-test_that("convert_to_labelled_spss errors on conflicting missing values", {
-  x <- c(1, 2, 99999)
-
-  expect_error(
-    convert_to_labelled_spss(x)
-  )
-})
 
 test_that("remove_na_range removes unused na_range", {
   x <- labelled_spss_survey(

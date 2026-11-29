@@ -122,7 +122,6 @@ importFrom(glue,glue)
 importFrom(haven,
   format_tagged_na,
   is.labelled,
-  labelled,
   labelled_spss,
   read_dta,
   read_spss
