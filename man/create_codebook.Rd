@@ -66,27 +66,23 @@ survey_files <- dir(
 example_surveys <- read_surveys(survey_paths = survey_files)
 
 head(codebook_surveys_create(example_surveys))
-\donttest{
-examples_dir <- system.file("examples", package = "retroharmonize")
-survey_files <- dir(
-  examples_dir,
-  pattern = "\\\\.rds$", full.names = TRUE
-)
-
-example_surveys <- read_surveys(
-  survey_files,
-  save_to_rds = FALSE
-)
-
-codebook_surveys_create(example_surveys)
-}
 }
 \seealso{
 \code{\link[=metadata_create]{metadata_create()}}, \code{\link[=codebook_surveys_create]{codebook_surveys_create()}}
 
 Other metadata functions:
-\code{\link[=is.crosswalk_table]{is.crosswalk_table()}},
 \code{\link[=metadata_create]{metadata_create()}},
 \code{\link[=metadata_survey_create]{metadata_survey_create()}}
+
+Other harmonization functions:
+\code{\link[=collect_val_labels]{collect_val_labels()}},
+\code{\link[=crosswalk_surveys]{crosswalk_surveys()}},
+\code{\link[=harmonize_na_values]{harmonize_na_values()}},
+\code{\link[=harmonize_survey_values]{harmonize_survey_values()}},
+\code{\link[=harmonize_values]{harmonize_values()}},
+\code{\link[=harmonize_var_names]{harmonize_var_names()}},
+\code{\link[=is.crosswalk_table]{is.crosswalk_table()}},
+\code{\link[=label_normalize]{label_normalize()}}
 }
+\concept{harmonization functions}
 \concept{metadata functions}

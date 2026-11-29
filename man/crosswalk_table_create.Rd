@@ -3,7 +3,7 @@
 \name{is.crosswalk_table}
 \alias{is.crosswalk_table}
 \alias{crosswalk_table_create}
-\title{Validate a crosswalk table}
+\title{Create a crosswalk table}
 \usage{
 is.crosswalk_table(ctable)
 
@@ -34,13 +34,9 @@ instructions.
 Character-coded value labels are not currently supported.
 }
 \seealso{
-Other metadata functions:
-\code{\link[=create_codebook]{create_codebook()}},
-\code{\link[=metadata_create]{metadata_create()}},
-\code{\link[=metadata_survey_create]{metadata_survey_create()}}
-
 Other harmonization functions:
 \code{\link[=collect_val_labels]{collect_val_labels()}},
+\code{\link[=create_codebook]{create_codebook()}},
 \code{\link[=crosswalk_surveys]{crosswalk_surveys()}},
 \code{\link[=harmonize_na_values]{harmonize_na_values()}},
 \code{\link[=harmonize_survey_values]{harmonize_survey_values()}},
@@ -49,4 +45,3 @@ Other harmonization functions:
 \code{\link[=label_normalize]{label_normalize()}}
 }
 \concept{harmonization functions}
-\concept{metadata functions}

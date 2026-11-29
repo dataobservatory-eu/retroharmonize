@@ -29,6 +29,7 @@
 #'
 #' @seealso [metadata_create()], [codebook_surveys_create()]
 #' @family metadata functions
+#' @family harmonization functions
 #'
 #' @examples
 #' survey <- read_rds(
@@ -246,22 +247,6 @@ codebook_waves_create <- function(waves) {
 
 #' @rdname create_codebook
 #' @param survey_list A list of `survey` or `survey_df` objects.
-#'
-#' @examples
-#' \donttest{
-#' examples_dir <- system.file("examples", package = "retroharmonize")
-#' survey_files <- dir(
-#'   examples_dir,
-#'   pattern = "\\.rds$", full.names = TRUE
-#' )
-#'
-#' example_surveys <- read_surveys(
-#'   survey_files,
-#'   save_to_rds = FALSE
-#' )
-#'
-#' codebook_surveys_create(example_surveys)
-#' }
 #' @export
 codebook_surveys_create <- function(survey_list) {
   if (!inherits(survey_list, "list")) {

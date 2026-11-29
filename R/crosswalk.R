@@ -313,10 +313,8 @@ crosswalk_surveys <- function(crosswalk_table,
   purrr::map(results, "result")
 }
 
-#' @title Validate a crosswalk table
 #' @rdname crosswalk_table_create
 #' @param ctable A data frame to validate as a crosswalk table.
-#' @family metadata functions
 #' @export
 is.crosswalk_table <- function(ctable) {
   if (!is.data.frame(ctable)) {
