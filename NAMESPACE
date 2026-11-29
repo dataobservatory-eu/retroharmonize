@@ -118,7 +118,6 @@ importFrom(haven,
   format_tagged_na,
   is.labelled,
   labelled_spss,
-  read_dta,
   read_spss
 )
 importFrom(here,here)

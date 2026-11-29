@@ -1,37 +1,45 @@
-#' Read a Stata `.dta` survey file
+#' Read a Stata survey file
 #'
-#' Import a survey dataset stored in Stata `.dta` format and convert it
-#' into a `survey` object with harmonized metadata and labelled variables.
-#'
-#' This function wraps [haven::read_dta()] and adds:
-#'
-#' - error handling,
-#' - survey metadata creation,
-#' - `rowid` normalization,
-#' - preservation of variable labels,
-#' - conversion of labelled variables,
-#' - and provenance metadata.
-#'
-#' @param file Path to a Stata `.dta` file.
-#' @param id Optional survey identifier. Defaults to the file name
-#'   without extension.
-#' @param doi Optional DOI identifier for the survey.
-#' @param .name_repair Strategy for repairing invalid or duplicated
-#'   column names. Passed to [haven::read_dta()].
-#'
-#' @return A `survey` object inheriting from `data.frame` and `tbl_df`.
+#' Import a Stata (`.dta`) survey file with harmonized
+#' variable labels, value labels and survey metadata.
 #'
 #' @details
-#' Variable labels are preserved using the `"label"` attribute.
+#' This function wraps [haven::read_dta()] and adds
+#' survey-specific observation identifiers, harmonized
+#' labelled vectors and provenance metadata.
 #'
-#' Labelled variables are converted to harmonized labelled survey vectors
-#' where possible. Variables that inherit from `haven_labelled` but do not
-#' contain valid label definitions are converted back to standard vectors.
+#' Variables with value labels are converted to
+#' `labelled_spss_survey` vectors. Labelled numeric or
+#' character variables without value label definitions
+#' are converted to ordinary vectors.
 #'
-#' If the file cannot be read, the function returns an empty `survey`
-#' object and emits a warning.
+#' Variable labels and the original column order are
+#' preserved. A `rowid` column is added as the first
+#' variable, with observation identifiers prefixed by
+#' the survey identifier.
+#'
+#' If an existing file cannot be imported by haven,
+#' an empty survey is returned with a warning.
+#' Nonexistent files raise an error.
+#'
+#' @param file Path to a Stata survey file.
+#' @param id Optional survey identifier. Defaults to
+#'   the filename without its extension.
+#' @param doi Optional DOI identifier for the survey.
+#' @param .name_repair Column name repair strategy passed
+#'   to [haven::read_dta()].
+#'
+#' @return A [survey()] object inheriting from
+#'   `data.frame` and `tbl_df`, with survey metadata
+#'   and provenance attributes.
+#'
+#'   Additional attributes include:
+#'
+#'   - `object_size`: size of the imported data in bytes.
+#'   - `source_file_size`: size of the source file in bytes.
 #'
 #' @family import functions
+#' @seealso [read_surveys()], [read_spss()], [read_rds()]
 #'
 #' @examples
 #' \donttest{
@@ -47,50 +55,37 @@
 #' attr(survey_object, "filename")
 #' }
 #'
-#' @importFrom assertthat assert_that
-#' @importFrom dplyr bind_cols mutate_all select
-#' @importFrom fs path_ext_remove path_file
-#' @importFrom haven read_dta
-#' @importFrom labelled var_label var_label<-
-#' @importFrom purrr safely
-#' @importFrom tibble as_tibble rowid_to_column
-#' @importFrom tidyselect all_of everything
-#' @importFrom utils object.size
-#'
 #' @export
-
 read_dta <- function(file,
                      id = NULL,
                      doi = NULL,
                      .name_repair = "unique") {
   source_file_info <- valid_file_info(file)
+  filename <- fs::path_file(file)
 
-  safely_read_haven_dta <- purrr::safely(.f = haven::read_dta)
-
-  tmp <- safely_read_haven_dta(
+  result <- purrr::safely(haven::read_dta)(
     file = file,
     .name_repair = .name_repair
   )
 
-  if (!is.null(tmp$error)) {
-    warning(tmp$error, "\nReturning an empty survey.")
-    return(
-      survey(data.frame(), id = "Could not read file", filename = fs::path_file(file), doi = doi)
+  if (!is.null(result$error)) {
+    warning(
+      conditionMessage(result$error),
+      "\nReturning an empty survey.",
+      call. = FALSE
     )
-  } else {
-    tmp <- tmp$result
+
+    return(
+      survey(
+        data.frame(),
+        id = "Could not read file",
+        filename = filename,
+        doi = doi
+      )
+    )
   }
 
-  tmp <- tmp %>%
-    tibble::rowid_to_column(var = "rowid")
-
-  all_vars <- names(tmp)
-
-  assertthat::assert_that(length(all_vars) > 0,
-    msg = "The STATA file has no names."
-  )
-
-  filename <- fs::path_file(file)
+  tmp <- result$result
 
   if (is.null(id)) {
     id <- fs::path_ext_remove(filename)
@@ -100,96 +95,51 @@ read_dta <- function(file,
     doi <- tmp$doi[1]
   }
 
+  tmp <- tibble::rowid_to_column(tmp, var = "rowid")
+
   tmp$rowid <- paste0(id, "_", tmp$rowid)
 
-
-  label_orig <- lapply(tmp, labelled::var_label)
-
-  labelled::var_label(
-    tmp$rowid
-  ) <- paste0("Unique identifier in ", id)
-
-  converted <- tmp[!vapply(
-    tmp,
-    function(x) is.null(attr(x, "labels")),
-    logical(1)
-  )]
-
-  converted <- converted[
-    vapply(
-      converted,
-      function(x) length(attr(x, "labels")) > 0,
-      logical(1)
-    )
-  ]
-
-  converted <- converted %>%
-    mutate_all(as_labelled_spss_survey, id)
-
-  not_converted <- tmp %>%
-    select(-all_of(names(converted)))
-
-  convert_fake_labelled <- function(x) {
-    # Fake labelled cases do not have labels, and they confuse the labelling functions
-    # They should be immediately imported as non-labelled vectors
-
-    if (!inherits(x, "haven_labelled")) {
-      return(x)
-    }
-
-    if (inherits(x, "double") & length(attr(x, "labels")) == 0) {
-      as_numeric(x)
-    } else if (inherits(x, "character") & length(attr(x, "labels")) == 0) {
-      as_character(x)
-    } else {
-      x
-    }
-  }
-
-  not_converted <- not_converted %>%
-    mutate(
-      across(
-        everything(),
-        convert_fake_labelled
-      )
-    )
-
-  if (ncol(converted) == 0) {
-    return_df <- not_converted
-  } else if (ncol(not_converted) == 0) {
-    return_df <- converted
-  } else {
-    return_df <- bind_cols(not_converted, converted)
-  }
-
-  return_df <- return_df %>%
-    select(all_of(all_vars))
-
-
-  labelling_orig <- names(label_orig)
-  labelling_orig[as.numeric(which(vapply(label_orig, is.null, logical(1))))] <- ""
+  labelled::var_label(tmp$rowid) <-
+    paste0("Unique identifier in ", id)
 
   original_labels <- lapply(
-    label_orig,
+    tmp,
     function(x) {
-      if (is.null(x)) "" else x
+      label <- labelled::var_label(x)
+      if (is.null(label)) "" else label
     }
   )
 
-  for (i in seq_along(return_df)) {
-    # Only labelled classes will have a label
-    labelled::var_label(return_df[[i]]) <- original_labels[[i]]
+  for (i in seq_along(tmp)) {
+    x <- tmp[[i]]
+
+    if (inherits(x, "haven_labelled")) {
+      if (length(labelled::val_labels(x)) > 0L) {
+        x <- as_labelled_spss_survey(x, id = id)
+      } else if (is.double(x)) {
+        x <- as.numeric(x)
+      } else if (is.character(x)) {
+        x <- as.character(x)
+      }
+    }
+
+    labelled::var_label(x) <- original_labels[[i]]
+
+    tmp[[i]] <- x
   }
 
-  return_survey <- survey(return_df,
+  return_survey <- survey(
+    tmp,
     id = id,
     filename = filename,
     doi = doi
   )
 
-  object_size <- as.numeric(object.size(as_tibble(return_df)))
-  attr(return_survey, "object_size") <- object_size
-  attr(return_survey, "source_file_size") <- source_file_info$size
+  attr(return_survey, "object_size") <-
+    as.numeric(utils::object.size(tibble::as_tibble(tmp)))
+
+  attr(return_survey, "source_file_size") <-
+    source_file_info$size
 
   return_survey
 }

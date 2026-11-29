@@ -2,47 +2,53 @@
 % Please edit documentation in R/read_dta.R
 \name{read_dta}
 \alias{read_dta}
-\title{Read a Stata `.dta` survey file}
+\title{Read a Stata survey file}
 \usage{
 read_dta(file, id = NULL, doi = NULL, .name_repair = "unique")
 }
 \arguments{
-\item{file}{Path to a Stata `.dta` file.}
+\item{file}{Path to a Stata survey file.}
 
-\item{id}{Optional survey identifier. Defaults to the file name
-without extension.}
+\item{id}{Optional survey identifier. Defaults to
+the filename without its extension.}
 
 \item{doi}{Optional DOI identifier for the survey.}
 
-\item{.name_repair}{Strategy for repairing invalid or duplicated
-column names. Passed to [haven::read_dta()].}
+\item{.name_repair}{Column name repair strategy passed
+to [haven::read_dta()].}
 }
 \value{
-A `survey` object inheriting from `data.frame` and `tbl_df`.
+A [survey()] object inheriting from
+  `data.frame` and `tbl_df`, with survey metadata
+  and provenance attributes.
+
+  Additional attributes include:
+
+  - `object_size`: size of the imported data in bytes.
+  - `source_file_size`: size of the source file in bytes.
 }
 \description{
-Import a survey dataset stored in Stata `.dta` format and convert it
-into a `survey` object with harmonized metadata and labelled variables.
+Import a Stata (`.dta`) survey file with harmonized
+variable labels, value labels and survey metadata.
 }
 \details{
-This function wraps [haven::read_dta()] and adds:
+This function wraps [haven::read_dta()] and adds
+survey-specific observation identifiers, harmonized
+labelled vectors and provenance metadata.
 
-- error handling,
-- survey metadata creation,
-- `rowid` normalization,
-- preservation of variable labels,
-- conversion of labelled variables,
-- and provenance metadata.
+Variables with value labels are converted to
+`labelled_spss_survey` vectors. Labelled numeric or
+character variables without value label definitions
+are converted to ordinary vectors.
 
+Variable labels and the original column order are
+preserved. A `rowid` column is added as the first
+variable, with observation identifiers prefixed by
+the survey identifier.
 
-Variable labels are preserved using the `"label"` attribute.
-
-Labelled variables are converted to harmonized labelled survey vectors
-where possible. Variables that inherit from `haven_labelled` but do not
-contain valid label definitions are converted back to standard vectors.
-
-If the file cannot be read, the function returns an empty `survey`
-object and emits a warning.
+If an existing file cannot be imported by haven,
+an empty survey is returned with a warning.
+Nonexistent files raise an error.
 }
 \examples{
 \donttest{
@@ -60,6 +66,8 @@ attr(survey_object, "filename")
 
 }
 \seealso{
+[read_surveys()], [read_spss()], [read_rds()]
+
 Other import functions:
 \code{\link[=harmonize_survey_variables]{harmonize_survey_variables()}},
 \code{\link[=pull_survey]{pull_survey()}},
