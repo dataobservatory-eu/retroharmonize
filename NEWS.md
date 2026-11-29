@@ -1,3 +1,24 @@
+# retroharmonize 0.2.8001
+
+### Bug fixes and reliability improvements
+
+* Fixed detection of incompatible code–label mappings in
+  `labelled_spss_survey` vectors.
+* Crosswalk execution now uses exact value-label matching
+  instead of regular expressions.
+* Added source code–label validation and improved error
+  diagnostics in `crosswalk_surveys()`.
+* Replaced implicit joins with explicit row binding in
+  `crosswalk()`.
+* Prevented destructive numeric coercion of character-coded
+  value labels in `crosswalk_table_create()`.
+* Added detection of contradictory value mappings in
+  `is.crosswalk_table()`.
+
+Added regression tests for all six improvements. Public
+function signatures remain unchanged, and no new package
+dependencies were introduced.
+
 # retroharmonize 0.2.7
 * Due to an archived dependency, the package was temporary archived on CRAN, this
 is a candidate to bring it back.
