@@ -25,7 +25,7 @@
   processing and replaced assertthat validation with base R.
 * Improved empty metadata handling and restored delegation
   in the deprecated `codebook_waves_create()` wrapper.
-* Centralised internal survey identifier retrieval for
+* Centralized internal survey identifier retrieval for
   `survey` and `survey_df` objects.
 * Improved survey list validation and diagnostics for
   missing, malformed, or duplicate IDs and filenames.
