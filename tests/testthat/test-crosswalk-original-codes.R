@@ -29,6 +29,7 @@ test_that("Crosswalk rejects contradictory original value codes", {
     crosswalk_surveys(
       crosswalk_table = cw,
       survey_list = list(s)
-    )
+    ),
+    regexp = "Original value codes do not match source labels"
   )
 })

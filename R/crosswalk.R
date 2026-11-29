@@ -242,12 +242,13 @@ crosswalk_surveys <- function(crosswalk_table,
     purrr::safely(harmonize_one_survey)
   )
 
+  # Extract complete error messages, including nested causes.
   errors <- purrr::map_chr(
     results,
     ~ if (is.null(.x$error)) {
       ""
     } else {
-      .x$error$message
+      conditionMessage(.x$error)
     }
   )
 
@@ -260,9 +261,16 @@ crosswalk_surveys <- function(crosswalk_table,
       error = errors
     )
 
-    message("The following surveys could not be harmonized:")
-    print(error_table)
-    stop("crosswalk_surveys() failed.", call. = FALSE)
+    stop(
+      paste0(
+        "The following surveys could not be harmonized:\n",
+        paste(
+          paste0(error_table$id, ": ", error_table$error),
+          collapse = "\n\n"
+        )
+      ),
+      call. = FALSE
+    )
   }
 
   # ------------------------------------------------------------------
