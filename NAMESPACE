@@ -96,7 +96,6 @@ importFrom(dplyr,
   any_of,
   arrange,
   bind_cols,
-  bind_rows,
   case_when,
   distinct,
   distinct_all,
@@ -167,8 +166,7 @@ importFrom(tibble,
 )
 importFrom(tidyr,
   nest,
-  unnest,
-  unnest_longer
+  unnest
 )
 importFrom(tidyselect,
   all_of,

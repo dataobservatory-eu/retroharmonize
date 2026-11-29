@@ -548,6 +548,6 @@ crosswalk <- function(survey_list,
     crosswalk_table = crosswalk_table,
     na_values = na_values
   )
-  
+
   dplyr::bind_rows(crosswalked)
 }

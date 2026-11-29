@@ -13,45 +13,40 @@ codebook_waves_create(waves)
 codebook_surveys_create(survey_list)
 }
 \arguments{
-\item{metadata}{A metadata table created by [metadata_create()].
-If supplied, `survey` must be `NULL`.}
+\item{metadata}{A metadata table created by \code{\link[=metadata_create]{metadata_create()}}.}
 
-\item{survey}{A survey object of class `"survey"`.
-If supplied, metadata is generated internally using
-[metadata_create()].}
+\item{survey}{A survey object of class \code{survey} or \code{survey_df}.
+If supplied, metadata is generated using \code{\link[=metadata_create]{metadata_create()}}.}
 
-\item{waves}{A list of surveys.}
+\item{waves}{Deprecated alias for `survey_list`.}
 
-\item{survey_list}{A list containing surveys of class survey.}
+\item{survey_list}{A list of `survey` or `survey_df` objects.}
 }
 \value{
 A data frame with one row per value label, including:
 \itemize{
-  \item survey identifiers (`id`, `filename`)
-  \item original variable names and labels
-  \item value codes and value labels
-  \item label type (`"valid"` or `"missing"`)
-  \item summary counts of labels
+\item Survey identifiers (\code{id}, \code{filename}).
+\item Original variable names and labels.
+\item Original value codes and labels, represented as character vectors.
+\item Label range (\code{"valid"} or \code{"missing"}).
+\item Summary counts of value labels.
 }
 
-Additional user-defined metadata columns present in the input
-metadata are preserved.
+Additional user-defined metadata columns are preserved.
 }
 \description{
 Expand survey metadata into a long-format codebook of value labels.
 }
 \details{
-`create_codebook()` takes survey-level metadata and returns a
-tidy data frame describing all labelled variables and their
-associated value labels. Each row corresponds to a single
-value label, classified as either a valid value or a missing value.
-
+\code{create_codebook()} returns a tidy data frame describing labelled
+survey variables and their associated value labels. Each row
+corresponds to a value label, classified as valid or missing.
 Unlabelled numeric and character variables are excluded.
 
+If both \code{metadata} and \code{survey} are supplied, \code{survey} takes
+precedence.
 
-For multiple survey waves, use [codebook_surveys_create()].
-
-If both `metadata` and `survey` are provided, `survey` takes precedence.
+For multiple surveys, use \code{\link[=codebook_surveys_create]{codebook_surveys_create()}}.
 }
 \examples{
 survey <- read_rds(
@@ -63,10 +58,13 @@ head(cb)
 
 \donttest{
 examples_dir <- system.file("examples", package = "retroharmonize")
-survey_list <- dir(examples_dir)[grepl("\\\\.rds", dir(examples_dir))]
+survey_files <- dir(
+  examples_dir,
+  pattern = "\\\\.rds$", full.names = TRUE
+)
 
 example_surveys <- read_surveys(
-  file.path(examples_dir, survey_list),
+  survey_files,
   save_to_rds = FALSE
 )
 
@@ -74,8 +72,7 @@ codebook_surveys_create(example_surveys)
 }
 }
 \seealso{
-[metadata_create()],
-[codebook_surveys_create()]
+\code{\link[=metadata_create]{metadata_create()}}, \code{\link[=codebook_surveys_create]{codebook_surveys_create()}}
 
 Other metadata functions:
 \code{\link[=is.crosswalk_table]{is.crosswalk_table()}},

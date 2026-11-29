@@ -62,11 +62,60 @@ test_that("codebook_surveys_create combines surveys correctly", {
 test_that("create_codebook fails with invalid input", {
   expect_error(
     create_codebook(survey = data.frame()),
-    regexp = "Parameter survey must be of class survey"
+    regexp = "must be a survey or survey_df object"
   )
 
   expect_error(
     create_codebook(metadata = NULL, survey = NULL),
-    regexp = "Either the parameter 'metadata' or the parameter 'survey' must be given"
+    regexp = "Either 'metadata' or 'survey' must be supplied",
+    fixed = TRUE
   )
+})
+
+test_that("create_codebook supports survey_df objects", {
+  s <- survey_df(
+    x = tibble::tibble(
+      rowid = c("1", "2"),
+      q1 = haven::labelled(
+        c(1, 2),
+        labels = c(Yes = 1, No = 2)
+      )
+    ),
+    identifier = "survey_1",
+    filename = "survey_1.rds"
+  )
+
+  result <- create_codebook(survey = s)
+
+  expect_s3_class(result, "data.frame")
+  expect_equal(nrow(result), 2L)
+  expect_equal(unique(result$id), "survey_1")
+})
+
+test_that("codebook_surveys_create supports mixed survey classes", {
+  x <- tibble::tibble(
+    rowid = c("1", "2"),
+    q1 = haven::labelled(
+      c(1, 2),
+      labels = c(Yes = 1, No = 2)
+    )
+  )
+
+  s1 <- survey(
+    object = x,
+    id = "survey_1",
+    filename = "survey_1.rds"
+  )
+
+  s2 <- survey_df(
+    x = x,
+    identifier = "survey_2",
+    filename = "survey_2.rds"
+  )
+
+  result <- codebook_surveys_create(list(s1, s2))
+
+  expect_s3_class(result, "data.frame")
+  expect_equal(nrow(result), 4L)
+  expect_setequal(result$id, c("survey_1", "survey_2"))
 })

@@ -19,6 +19,12 @@
 * Fixed the return type of `crosswalk()` to consistently
   return a data frame, including for single-survey inputs.
   Previously, single-survey inputs returned a list.
+* Improved `create_codebook()` and `codebook_surveys_create()`
+  to support both `survey` and `survey_df` objects.
+* Simplified codebook creation, removed duplicated label
+  processing and replaced assertthat validation with base R.
+* Improved empty metadata handling and restored delegation
+  in the deprecated `codebook_waves_create()` wrapper.
 
 Added regression tests for all six improvements. Public
 function signatures remain unchanged, and no new package
