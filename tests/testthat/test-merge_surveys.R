@@ -3,8 +3,7 @@ test_that("merge_surveys example runs without error", {
   survey_files <- dir(examples_dir, pattern = "\\.rds$", full.names = TRUE)
 
   example_surveys <- read_surveys(
-    survey_files,
-    save_to_rds = FALSE
+    survey_paths = survey_files
   )
 
   metadata <- metadata_create(survey_list = example_surveys)
