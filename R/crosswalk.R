@@ -34,9 +34,11 @@
 #'   as missing values. Names correspond to missing-value labels.
 #'
 #' @return
-#' `crosswalk_surveys()` returns a list of harmonized survey data frames.
-#' `crosswalk()` returns either a single data frame (if only one survey is
-#' harmonized) or a merged data frame combining all harmonized surveys.
+#' `crosswalk_surveys()` returns a list of harmonized survey
+#' data frames.
+#'
+#' `crosswalk()` returns a single data frame combining the
+#' harmonized surveys by row.
 #'
 #' @seealso
 #' [crosswalk_table_create()] to create a crosswalk table,
@@ -50,8 +52,7 @@
 #' survey_files <- dir(examples_dir, pattern = "\\.rds$")
 #'
 #' surveys <- read_surveys(
-#'   file.path(examples_dir, survey_files),
-#'   save_to_rds = FALSE
+#'   file.path(examples_dir, survey_files)
 #' )
 #'
 #' metadata <- metadata_create(survey_list = surveys)
@@ -63,7 +64,6 @@
 #'   survey_list = surveys
 #' )
 #' }
-#'
 #' @export
 crosswalk_surveys <- function(crosswalk_table,
                               survey_list = NULL,
@@ -315,20 +315,33 @@ crosswalk_surveys <- function(crosswalk_table,
 
 #' @title Validate a crosswalk table
 #' @rdname crosswalk_table_create
-#' @param ctable A table to validate if it is a crosswalk table.
-#' @importFrom dplyr tally group_by across filter distinct
+#' @param ctable A data frame to validate as a crosswalk table.
 #' @family metadata functions
 #' @export
-
 is.crosswalk_table <- function(ctable) {
-  assert_that(inherits(ctable, "data.frame"),
-    msg = "The cross table should be a data frame object (data.frame, tibble, or similar.)"
+  if (!is.data.frame(ctable)) {
+    stop(
+      paste0(
+        "The cross table should be a data frame object ",
+        "(data.frame, tibble, or similar.)"
+      ),
+      call. = FALSE
+    )
+  }
+
+  required_columns <- c(
+    "id", "var_name_orig", "var_name_target"
   )
 
-  assert_that(
-    all(c("id", "var_name_orig", "var_name_target") %in% names(ctable)),
-    msg = "The crosstable must have at least an 'id' and a 'var_name_orig', 'var_name_target' columns."
-  )
+  if (!all(required_columns %in% names(ctable))) {
+    stop(
+      paste0(
+        "The crosstable must have at least an 'id' and a ",
+        "'var_name_orig', 'var_name_target' columns."
+      ),
+      call. = FALSE
+    )
+  }
 
   # Validate consistency of original-to-target value mappings.
   mapping_columns <- c(
@@ -378,66 +391,83 @@ is.crosswalk_table <- function(ctable) {
 
   # Validate uniqueness of target variable names within each survey.
   duplicates <- ctable %>%
-    dplyr::select(all_of(c("id", "var_name_orig", "var_name_target"))) %>%
-    dplyr::distinct(id, var_name_orig, var_name_target, .keep_all = TRUE) %>%
-    dplyr::group_by(across(c("var_name_target", "id"))) %>%
+    dplyr::distinct(id, var_name_orig, var_name_target) %>%
+    dplyr::group_by(var_name_target, id) %>%
     dplyr::tally() %>%
-    dplyr::filter(n > 1) %>%
-    dplyr::select(var_name_target) %>%
-    unlist()
+    dplyr::filter(n > 1L) %>%
+    dplyr::pull(var_name_target)
 
-  error_msg <- paste(unique(duplicates), collapse = ", ")
-  if (length(duplicates) == 0) error_msg <- ""
-
-  assert_that(
-    length(duplicates) == 0,
-    msg = glue(
-      "The crosstable '{deparse(substitute(ctable))}' has the following non-unique target variables: {error_msg}."
+  if (length(duplicates) > 0L) {
+    stop(
+      paste0(
+        "The crosstable '", deparse(substitute(ctable)),
+        "' has the following non-unique target variables: ",
+        paste(unique(duplicates), collapse = ", "),
+        "."
+      ),
+      call. = FALSE
     )
-  )
+  }
+
+  TRUE
 }
 
-#' @title Create a crosswalk table
+#' Create a crosswalk table
 #'
-#' @description Create a crosswalk table with the source variable names
-#' and variable labels.
+#' Create a crosswalk table from survey metadata containing source
+#' variable names, value codes, labels and variable classes.
 #'
-#' @details The table contains a \code{var_name_target} and
-#' \code{val_label_target} column, but
-#' these values need to be set by further manual or
-#' reproducible harmonization steps.
+#' @details
+#' The target columns are initialized from the corresponding source
+#' columns or assigned default values. They can be modified manually
+#' in a spreadsheet or programmatically to specify harmonization
+#' instructions.
 #'
-#' @param metadata A metadata table created by
-#' [metadata_create()].
-#' @return A tibble with raw crosswalk table. It contains all
-#' harmonization tasks, but the
-#' target values need to be set by further manipulations.
-#' @importFrom glue glue
-#' @importFrom assertthat assert_that
-#' @importFrom dplyr full_join
-#' @importFrom purrr reduce
+#' Character-coded value labels are not currently supported.
+#'
+#' @param metadata A metadata table created by [metadata_create()].
+#'
+#' @return
+#' `crosswalk_table_create()` returns a tibble containing source
+#' metadata and target columns for harmonization.
+#'
+#' `is.crosswalk_table()` returns `TRUE` if the table is valid
+#' and raises an error otherwise.
+#'
 #' @family harmonization functions
 #' @export
-
 crosswalk_table_create <- function(metadata) {
-  assert_that(inherits(metadata, "data.frame"),
-    msg = "Parameter 'metadata' must be a data frame object."
-  )
-
-  assert_that(nrow(metadata) >= 1,
-    msg = "The 'metadata' data frame must have at least one row."
-  )
-
-  compulsory_columns <- c("filename", "id", "var_name_orig", "labels")
-
-  missing_columns <- setdiff(compulsory_columns, names(metadata))
-
-  assert_that(
-    length(missing_columns) == 0,
-    msg = glue(
-      "The 'metadata' data frame has missing columns: {paste(missing_columns, collapse = ", "}"
+  if (!is.data.frame(metadata)) {
+    stop(
+      "Parameter 'metadata' must be a data frame object.",
+      call. = FALSE
     )
+  }
+
+  if (nrow(metadata) == 0L) {
+    stop(
+      "The 'metadata' data frame must have at least one row.",
+      call. = FALSE
+    )
+  }
+
+  compulsory_columns <- c(
+    "filename", "id", "var_name_orig", "labels"
   )
+
+  missing_columns <- setdiff(
+    compulsory_columns, names(metadata)
+  )
+
+  if (length(missing_columns) > 0L) {
+    stop(
+      paste0(
+        "The 'metadata' data frame has missing columns: ",
+        paste(missing_columns, collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
 
   fn_labels <- function(x) {
     # Prevent destructive conversion of character-coded values.
@@ -454,9 +484,10 @@ crosswalk_table_create <- function(metadata) {
     }
 
     if (is.na(x$labels)) {
-      # The variable is not labelled
-      label_length <- 1
-      tibble(
+      # The variable is not labelled.
+      label_length <- 1L
+
+      tibble::tibble(
         id = rep(unique(x$id), label_length),
         filename = rep(unique(x$filename), label_length),
         var_name_orig = rep(x$var_name_orig, label_length),
@@ -469,30 +500,37 @@ crosswalk_table_create <- function(metadata) {
         class_target = rep(unique(x$class_orig), label_length)
       )
     } else {
-      val_labels <- names(unlist(x$labels))
       label_length <- length(unlist(x$labels))
 
-      tmp <- tibble(
+      tmp <- tibble::tibble(
         id = rep(unique(x$id), label_length),
         filename = rep(unique(x$filename), label_length),
         var_name_orig = rep(x$var_name_orig, label_length),
         var_name_target = rep(x$var_name_orig, label_length),
         val_numeric_orig = as.numeric(unlist(x$labels)),
         val_numeric_target = as.numeric(unlist(x$labels)),
-        val_label_orig = as.character(vapply(x$labels, names, character(label_length))),
-        val_label_target = as.character(vapply(x$labels, names, character(label_length)))
+        val_label_orig = as.character(
+          vapply(x$labels, names, character(label_length))
+        ),
+        val_label_target = as.character(
+          vapply(x$labels, names, character(label_length))
+        )
       )
 
       if ("na_labels" %in% names(x)) {
         na_labels <- names(unlist(x$na_labels))
 
-        tmp$na_label_orig <- ifelse(tmp$val_label_orig %in% na_labels,
-          tmp$val_label_orig, NA_character_
+        tmp$na_label_orig <- ifelse(
+          tmp$val_label_orig %in% na_labels,
+          tmp$val_label_orig,
+          NA_character_
         )
         tmp$na_label_target <- tmp$na_label_orig
 
-        tmp$na_numeric_orig <- ifelse(tmp$val_label_orig %in% na_labels,
-          tmp$val_numeric_orig, NA_real_
+        tmp$na_numeric_orig <- ifelse(
+          tmp$val_label_orig %in% na_labels,
+          tmp$val_numeric_orig,
+          NA_real_
         )
         tmp$na_numeric_target <- tmp$na_numeric_orig
       } else {
@@ -509,36 +547,48 @@ crosswalk_table_create <- function(metadata) {
         tmp$var_label_orig <- NA_character_
         tmp$var_label_target <- NA_character_
       }
+
       if ("class_orig" %in% names(x)) {
         tmp <- tmp %>%
-          left_join(x %>% select(all_of(c("var_name_orig", "class_orig"))),
+          dplyr::left_join(
+            x %>%
+              dplyr::select(
+                dplyr::all_of(c("var_name_orig", "class_orig"))
+              ),
             by = "var_name_orig"
           )
 
-        tmp$class_target <- case_when(
-          tmp$class_orig %in% c("numeric", "character") ~ tmp$class_orig,
+        tmp$class_target <- dplyr::case_when(
+          tmp$class_orig %in% c("numeric", "character") ~
+            tmp$class_orig,
           TRUE ~ "factor"
         )
       } else {
         tmp$class_orig <- NA_character_
         tmp$class_target <- NA_character_
       }
+
       tmp
     }
   }
 
-  if (nrow(metadata) == 1) {
+  if (nrow(metadata) == 1L) {
     fn_labels(x = metadata[1, ])
   } else {
-    ctable_list <- lapply(1:nrow(metadata), function(x) fn_labels(metadata[x, ]))
-    ctable <- suppressMessages(purrr::reduce(ctable_list, full_join))
-    ctable
+    ctable_list <- lapply(
+      seq_len(nrow(metadata)),
+      function(x) fn_labels(metadata[x, ])
+    )
+
+    suppressMessages(
+      purrr::reduce(ctable_list, dplyr::full_join)
+    )
   }
 }
 
+
 #' @rdname crosswalk_surveys
-#' @importFrom purrr reduce
-#' @importFrom dplyr full_join
+#' @importFrom dplyr bind_rows
 #' @export
 crosswalk <- function(survey_list,
                       crosswalk_table,

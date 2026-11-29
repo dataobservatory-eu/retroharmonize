@@ -94,26 +94,23 @@ importFrom(dplyr,
   any_of,
   arrange,
   bind_cols,
+  bind_rows,
   case_when,
   distinct,
   distinct_all,
   filter,
-  full_join,
-  group_by,
   if_else,
   left_join,
   mutate,
   mutate_all,
   pull,
-  select,
-  tally
+  select
 )
 importFrom(fs,
   is_file,
   path_ext_remove,
   path_file
 )
-importFrom(glue,glue)
 importFrom(haven,
   format_tagged_na,
   is.labelled,
@@ -132,7 +129,6 @@ importFrom(labelled,
 )
 importFrom(magrittr,"%>%")
 importFrom(purrr,
-  reduce,
   safely,
   set_names
 )

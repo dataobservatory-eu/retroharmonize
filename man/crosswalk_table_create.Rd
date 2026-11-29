@@ -10,25 +10,28 @@ is.crosswalk_table(ctable)
 crosswalk_table_create(metadata)
 }
 \arguments{
-\item{ctable}{A table to validate if it is a crosswalk table.}
+\item{ctable}{A data frame to validate as a crosswalk table.}
 
-\item{metadata}{A metadata table created by
-[metadata_create()].}
+\item{metadata}{A metadata table created by [metadata_create()].}
 }
 \value{
-A tibble with raw crosswalk table. It contains all
-harmonization tasks, but the
-target values need to be set by further manipulations.
+`crosswalk_table_create()` returns a tibble containing source
+metadata and target columns for harmonization.
+
+`is.crosswalk_table()` returns `TRUE` if the table is valid
+and raises an error otherwise.
 }
 \description{
-Create a crosswalk table with the source variable names
-and variable labels.
+Create a crosswalk table from survey metadata containing source
+variable names, value codes, labels and variable classes.
 }
 \details{
-The table contains a \code{var_name_target} and
-\code{val_label_target} column, but
-these values need to be set by further manual or
-reproducible harmonization steps.
+The target columns are initialized from the corresponding source
+columns or assigned default values. They can be modified manually
+in a spreadsheet or programmatically to specify harmonization
+instructions.
+
+Character-coded value labels are not currently supported.
 }
 \seealso{
 Other metadata functions:

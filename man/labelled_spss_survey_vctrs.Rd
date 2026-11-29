@@ -44,7 +44,7 @@ irrespective of their ordering.
 }
 
 Incompatible vectors raise a vctrs type error. Differences in
-value coding or labelling must be resolved through harmonisation
+value coding or labelling must be resolved through harmonization
 before the vectors can be combined.
 
 When determining a common type for labelled survey vectors,

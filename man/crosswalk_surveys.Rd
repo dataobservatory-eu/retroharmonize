@@ -40,9 +40,11 @@ the current working directory.}
 as missing values. Names correspond to missing-value labels.}
 }
 \value{
-`crosswalk_surveys()` returns a list of harmonized survey data frames.
-`crosswalk()` returns either a single data frame (if only one survey is
-harmonized) or a merged data frame combining all harmonized surveys.
+`crosswalk_surveys()` returns a list of harmonized survey
+data frames.
+
+`crosswalk()` returns a single data frame combining the
+harmonized surveys by row.
 }
 \description{
 Harmonize one or more surveys using a crosswalk table that defines how
@@ -62,8 +64,7 @@ examples_dir <- system.file("examples", package = "retroharmonize")
 survey_files <- dir(examples_dir, pattern = "\\\\.rds$")
 
 surveys <- read_surveys(
-  file.path(examples_dir, survey_files),
-  save_to_rds = FALSE
+  file.path(examples_dir, survey_files)
 )
 
 metadata <- metadata_create(survey_list = surveys)
@@ -75,7 +76,6 @@ harmonized <- crosswalk_surveys(
   survey_list = surveys
 )
 }
-
 }
 \seealso{
 [crosswalk_table_create()] to create a crosswalk table,
