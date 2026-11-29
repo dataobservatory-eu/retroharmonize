@@ -1,8 +1,8 @@
 Type: Package
 Package: retroharmonize
 Title: Ex Post Survey Data Harmonization
-Version: 0.2.8001
-Date: 2026-05-19
+Version: 0.2.9
+Date: 2026-11-29
 Authors@R: c(
     person(given = "Daniel", 
            family = "Antal", 

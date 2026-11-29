@@ -62,7 +62,6 @@ metadata_create(survey_paths = survey_paths)
 
 Other metadata functions:
 \code{\link[=create_codebook]{create_codebook()}},
-\code{\link[=is.crosswalk_table]{is.crosswalk_table()}},
 \code{\link[=metadata_survey_create]{metadata_survey_create()}}
 }
 \concept{metadata functions}

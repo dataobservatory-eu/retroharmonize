@@ -7,13 +7,19 @@
   "codeRepository": "https://github.com/dataobservatory-eu/retroharmonize",
   "issueTracker": "https://github.com/dataobservatory-eu/retroharmonize/issues",
   "license": "https://spdx.org/licenses/GPL-3.0",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "programmingLanguage": {
     "@type": "ComputerLanguage",
     "name": "R",
     "url": "https://r-project.org"
   },
-  "runtimePlatform": "R version 4.5.0 (2025-04-11 ucrt)",
+  "runtimePlatform": "R version 4.6.1 (2026-06-24 ucrt)",
+  "provider": {
+    "@id": "https://cran.r-project.org",
+    "@type": "Organization",
+    "name": "Comprehensive R Archive Network (CRAN)",
+    "url": "https://cran.r-project.org"
+  },
   "author": [
     {
       "@type": "Person",
@@ -173,18 +179,6 @@
     },
     "2": {
       "@type": "SoftwareApplication",
-      "identifier": "assertthat",
-      "name": "assertthat",
-      "provider": {
-        "@id": "https://cran.r-project.org",
-        "@type": "Organization",
-        "name": "Comprehensive R Archive Network (CRAN)",
-        "url": "https://cran.r-project.org"
-      },
-      "sameAs": "https://CRAN.R-project.org/package=assertthat"
-    },
-    "3": {
-      "@type": "SoftwareApplication",
       "identifier": "cli",
       "name": "cli",
       "provider": {
@@ -195,7 +189,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=cli"
     },
-    "4": {
+    "3": {
       "@type": "SoftwareApplication",
       "identifier": "dataset",
       "name": "dataset",
@@ -207,7 +201,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=dataset"
     },
-    "5": {
+    "4": {
       "@type": "SoftwareApplication",
       "identifier": "dplyr",
       "name": "dplyr",
@@ -220,7 +214,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=dplyr"
     },
-    "6": {
+    "5": {
       "@type": "SoftwareApplication",
       "identifier": "fs",
       "name": "fs",
@@ -232,19 +226,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=fs"
     },
-    "7": {
-      "@type": "SoftwareApplication",
-      "identifier": "glue",
-      "name": "glue",
-      "provider": {
-        "@id": "https://cran.r-project.org",
-        "@type": "Organization",
-        "name": "Comprehensive R Archive Network (CRAN)",
-        "url": "https://cran.r-project.org"
-      },
-      "sameAs": "https://CRAN.R-project.org/package=glue"
-    },
-    "8": {
+    "6": {
       "@type": "SoftwareApplication",
       "identifier": "haven",
       "name": "haven",
@@ -256,7 +238,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=haven"
     },
-    "9": {
+    "7": {
       "@type": "SoftwareApplication",
       "identifier": "here",
       "name": "here",
@@ -268,7 +250,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=here"
     },
-    "10": {
+    "8": {
       "@type": "SoftwareApplication",
       "identifier": "labelled",
       "name": "labelled",
@@ -280,7 +262,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=labelled"
     },
-    "11": {
+    "9": {
       "@type": "SoftwareApplication",
       "identifier": "magrittr",
       "name": "magrittr",
@@ -292,7 +274,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=magrittr"
     },
-    "12": {
+    "10": {
       "@type": "SoftwareApplication",
       "identifier": "purrr",
       "name": "purrr",
@@ -304,7 +286,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=purrr"
     },
-    "13": {
+    "11": {
       "@type": "SoftwareApplication",
       "identifier": "rlang",
       "name": "rlang",
@@ -316,7 +298,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=rlang"
     },
-    "14": {
+    "12": {
       "@type": "SoftwareApplication",
       "identifier": "snakecase",
       "name": "snakecase",
@@ -328,12 +310,12 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=snakecase"
     },
-    "15": {
+    "13": {
       "@type": "SoftwareApplication",
       "identifier": "stats",
       "name": "stats"
     },
-    "16": {
+    "14": {
       "@type": "SoftwareApplication",
       "identifier": "stringr",
       "name": "stringr",
@@ -345,7 +327,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=stringr"
     },
-    "17": {
+    "15": {
       "@type": "SoftwareApplication",
       "identifier": "tibble",
       "name": "tibble",
@@ -357,7 +339,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=tibble"
     },
-    "18": {
+    "16": {
       "@type": "SoftwareApplication",
       "identifier": "tidyr",
       "name": "tidyr",
@@ -369,7 +351,7 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=tidyr"
     },
-    "19": {
+    "17": {
       "@type": "SoftwareApplication",
       "identifier": "tidyselect",
       "name": "tidyselect",
@@ -381,12 +363,12 @@
       },
       "sameAs": "https://CRAN.R-project.org/package=tidyselect"
     },
-    "20": {
+    "18": {
       "@type": "SoftwareApplication",
       "identifier": "utils",
       "name": "utils"
     },
-    "21": {
+    "19": {
       "@type": "SoftwareApplication",
       "identifier": "vctrs",
       "name": "vctrs",
@@ -400,8 +382,8 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "5502.871KB",
-  "relatedLink": "https://retroharmonize.dataobservatory.eu/",
+  "fileSize": "5597.714KB",
+  "relatedLink": ["https://retroharmonize.dataobservatory.eu/", "https://CRAN.R-project.org/package=retroharmonize"],
   "releaseNotes": "https://github.com/dataobservatory-eu/retroharmonize/blob/main/NEWS.md",
   "readme": "https://github.com/dataobservatory-eu/retroharmonize/blob/main/README.md",
   "contIntegration": ["https://app.codecov.io/gh/dataobservatory-eu/retroharmonize", "https://github.com/dataobservatory-eu/retroharmonize/actions"],

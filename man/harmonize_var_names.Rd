@@ -84,6 +84,7 @@ harmonized_surveys[[1]]
 
 Other harmonization functions:
 \code{\link[=collect_val_labels]{collect_val_labels()}},
+\code{\link[=create_codebook]{create_codebook()}},
 \code{\link[=crosswalk_surveys]{crosswalk_surveys()}},
 \code{\link[=harmonize_na_values]{harmonize_na_values()}},
 \code{\link[=harmonize_survey_values]{harmonize_survey_values()}},

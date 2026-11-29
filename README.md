@@ -247,7 +247,7 @@ citation("retroharmonize")
 #> To cite package 'retroharmonize' in publications use:
 #> 
 #>   Antal D (2026). _retroharmonize: Ex Post Survey Data Harmonization_.
-#>   R package version 0.2.6,
+#>   R package version 0.2.8001,
 #>   <https://retroharmonize.dataobservatory.eu/>.
 #> 
 #> A BibTeX entry for LaTeX users is
@@ -256,7 +256,7 @@ citation("retroharmonize")
 #>     title = {retroharmonize: Ex Post Survey Data Harmonization},
 #>     author = {Daniel Antal},
 #>     year = {2026},
-#>     note = {R package version 0.2.6},
+#>     note = {R package version 0.2.8001},
 #>     url = {https://retroharmonize.dataobservatory.eu/},
 #>   }
 ```

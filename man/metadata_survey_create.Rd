@@ -65,7 +65,6 @@ metadata_survey_create(
 
 Other metadata functions:
 \code{\link[=create_codebook]{create_codebook()}},
-\code{\link[=is.crosswalk_table]{is.crosswalk_table()}},
 \code{\link[=metadata_create]{metadata_create()}}
 }
 \concept{metadata functions}
