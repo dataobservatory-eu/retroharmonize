@@ -66,7 +66,43 @@ ZA7576 <- ZA7576 %>%
     ) # MK
   )
 
+ZA5913 <- ZA5913 %>%
+  rename(uniqid_orig = uniqid)
+
+ZA6863 <- ZA6863 %>%
+  rename(uniqid_orig = uniqid)
+
+ZA7576 <- ZA7576 %>%
+  rename(uniqid_orig = uniqid)
 
 saveRDS(object = ZA5913, file = file.path("inst", "examples", "ZA5913.rds"))
 saveRDS(object = ZA6863, file = file.path("inst", "examples", "ZA6863.rds"))
 saveRDS(object = ZA7576, file = file.path("inst", "examples", "ZA7576.rds"))
+
+
+example_files <- file.path(
+  "inst",
+  "examples",
+  c("ZA5913.rds", "ZA6863.rds", "ZA7576.rds")
+)
+
+for (file in example_files) {
+  x <- readRDS(file)
+
+  stopifnot(
+    "uniqid" %in% names(x),
+    !"uniqid_orig" %in% names(x)
+  )
+
+  names(x)[names(x) == "uniqid"] <- "uniqid_orig"
+
+  stopifnot(!anyDuplicated(names(x)))
+
+  saveRDS(
+    object = x,
+    file = file,
+    version = 2
+  )
+
+  message("Updated: ", file)
+}
