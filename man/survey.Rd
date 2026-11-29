@@ -13,29 +13,29 @@ is.survey(object)
 \method{summary}{survey}(object, ...)
 }
 \arguments{
-\item{object}{A tibble or data frame that contains the survey data.}
+\item{object}{A data frame or tibble containing the survey data.}
 
-\item{id}{A mandatory identifier for the survey.}
+\item{id}{A unique identifier for the survey.}
 
-\item{filename}{The import file name.}
+\item{filename}{The name of the source file.}
 
-\item{doi}{Optional document object identifier (doi), can be omitted.}
+\item{doi}{An optional digital object identifier (DOI).}
 
 \item{...}{Arguments passed to summary method.}
 }
 \value{
-A tibble with \code{id},  \code{filename},  \code{doi}
-metadata information.
+A tibble of class `survey` with survey-level metadata
+  stored in the `id`, `filename`, and `doi` attributes.
 }
 \description{
-Store the data of a survey in a tibble (data frame) with a unique
-survey identifier, import filename, and optional document object identifier.
+Store survey data in a tibble with a unique survey identifier,
+source filename, and optional digital object identifier (DOI).
 }
 \details{
-Whilst you can create a survey object with this helper function, it is most likely that
-you will receive it with an importing function, i.e.
-\code{\link{read_rds}}, \code{\link{read_spss}} \code{\link{read_dta}}, \code{\link{read_csv}} or
-their common wrapper \code{\link{read_survey}}.
+Survey objects can be created directly with this constructor.
+More commonly, they are created by the import functions
+[read_rds()], [read_spss()], [read_dta()], and [read_csv()],
+or through the common import interface [read_surveys()].
 }
 \examples{
 example_survey <- survey(

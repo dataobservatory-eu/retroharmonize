@@ -7,58 +7,61 @@
 read_csv(file, id = NULL, doi = NULL, dataset_bibentry = NULL, ...)
 }
 \arguments{
-\item{file}{Path to a `.csv` file.}
+\item{file}{Path to a CSV file.}
 
-\item{id}{Optional dataset identifier. When omitted, the file name
-without extension is used.}
+\item{id}{Optional survey identifier. If omitted, the file path
+without its extension is used.}
 
-\item{doi}{Optional dataset DOI identifier.}
+\item{doi}{Optional digital object identifier (DOI).
+If omitted, the first value of the `doi` column is used,
+when available.}
 
 \item{dataset_bibentry}{Optional bibliographic metadata created
 with [dataset::dublincore()] or [dataset::datacite()].}
 
-\item{...}{Additional arguments passed to
-[utils::read.csv()].}
+\item{...}{Reserved for additional import arguments.
+Currently unused.}
 }
 \value{
-A tibble-like survey object with metadata attributes
-  retained for reproducible workflows.
+A `survey_df` object with survey identifiers,
+  bibliographic metadata, source filename, object size,
+  and source file size. An empty `survey` object is returned
+  if the file cannot be parsed.
 }
 \description{
-Import a survey dataset stored in comma-separated value (`.csv`)
-format and convert it into a survey-compatible tibble with
-reproducibility metadata retained as attributes.
+Import survey data from a comma-separated values (CSV) file
+into a survey data frame with reproducibility metadata.
 }
 \details{
-The imported object is returned as a tibble with additional survey
-metadata such as identifiers, DOI references, and optional dataset
-bibliographic metadata.
+The CSV file must contain a `rowid` column identifying the
+observations. Character variables may be converted into
+defined categorical variables.
+
+If the file cannot be parsed, a warning is issued and an empty
+survey object is returned.
 }
 \examples{
-# Create a temporary CSV file:
 path <- system.file(
   "examples",
   "ZA7576.rds",
   package = "retroharmonize"
 )
 
-read_survey <- read_rds(path)
+example_survey <- read_rds(path)
+csv_file <- tempfile(fileext = ".csv")
 
-test_csv_file <- tempfile(fileext = ".csv")
-
-write.csv(
-  x = read_survey,
-  file = test_csv_file,
+utils::write.csv(
+  x = example_survey,
+  file = csv_file,
   row.names = FALSE
 )
 
-# Read the CSV file:
-re_read <- read_csv(
-  file = test_csv_file,
-  id = "ZA7576",
-  doi = "test_doi"
+imported_survey <- read_csv(
+  file = csv_file,
+  id = "ZA7576"
 )
 
+unlink(csv_file)
 }
 \seealso{
 Other import functions:

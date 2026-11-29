@@ -1,53 +1,31 @@
 #' Read a survey dataset from a CSV file
 #'
-#' Import a survey dataset stored in comma-separated value (`.csv`)
-#' format and convert it into a survey-compatible tibble with
-#' reproducibility metadata retained as attributes.
+#' Import survey data from a comma-separated values (CSV) file
+#' into a survey data frame with reproducibility metadata.
 #'
-#' The imported object is returned as a tibble with additional survey
-#' metadata such as identifiers, DOI references, and optional dataset
-#' bibliographic metadata.
+#' @details
+#' The CSV file must contain a `rowid` column identifying the
+#' observations. Character variables may be converted into
+#' defined categorical variables.
 #'
-#' @param file Path to a `.csv` file.
+#' If the file cannot be parsed, a warning is issued and an empty
+#' survey object is returned.
 #'
+#' @param file Path to a CSV file.
+#' @param id Optional survey identifier. If omitted, the file path
+#'   without its extension is used.
+#' @param doi Optional digital object identifier (DOI).
+#'   If omitted, the first value of the `doi` column is used,
+#'   when available.
 #' @param dataset_bibentry Optional bibliographic metadata created
 #'   with [dataset::dublincore()] or [dataset::datacite()].
+#' @param ... Reserved for additional import arguments.
+#'   Currently unused.
 #'
-#' @param id Optional dataset identifier. When omitted, the file name
-#'   without extension is used.
-#'
-#' @param doi Optional dataset DOI identifier.
-#'
-#' @param ... Additional arguments passed to
-#'   [utils::read.csv()].
-#'
-#' @return A tibble-like survey object with metadata attributes
-#'   retained for reproducible workflows.
-#'
-#' @examples
-#' # Create a temporary CSV file:
-#' path <- system.file(
-#'   "examples",
-#'   "ZA7576.rds",
-#'   package = "retroharmonize"
-#' )
-#'
-#' read_survey <- read_rds(path)
-#'
-#' test_csv_file <- tempfile(fileext = ".csv")
-#'
-#' write.csv(
-#'   x = read_survey,
-#'   file = test_csv_file,
-#'   row.names = FALSE
-#' )
-#'
-#' # Read the CSV file:
-#' re_read <- read_csv(
-#'   file = test_csv_file,
-#'   id = "ZA7576",
-#'   doi = "test_doi"
-#' )
+#' @return A `survey_df` object with survey identifiers,
+#'   bibliographic metadata, source filename, object size,
+#'   and source file size. An empty `survey` object is returned
+#'   if the file cannot be parsed.
 #'
 #' @importFrom dataset datacite dataset_df defined dublincore is.dataset_df
 #' @importFrom dplyr any_of select
@@ -59,7 +37,29 @@
 #'
 #' @family import functions
 #' @export
-
+#'
+#' @examples
+#' path <- system.file(
+#'   "examples",
+#'   "ZA7576.rds",
+#'   package = "retroharmonize"
+#' )
+#'
+#' example_survey <- read_rds(path)
+#' csv_file <- tempfile(fileext = ".csv")
+#'
+#' utils::write.csv(
+#'   x = example_survey,
+#'   file = csv_file,
+#'   row.names = FALSE
+#' )
+#'
+#' imported_survey <- read_csv(
+#'   file = csv_file,
+#'   id = "ZA7576"
+#' )
+#'
+#' unlink(csv_file)
 read_csv <- function(file,
                      id = NULL,
                      doi = NULL,
