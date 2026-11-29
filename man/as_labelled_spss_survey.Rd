@@ -2,20 +2,21 @@
 % Please edit documentation in R/as_labelled_spss_survey.R
 \name{as_labelled_spss_survey}
 \alias{as_labelled_spss_survey}
-\title{Labelled to labelled_spss_survey}
+\title{Convert a labelled vector to a labelled survey vector}
 \usage{
 as_labelled_spss_survey(x, id)
 }
 \arguments{
-\item{x}{A vector of class haven_labelled or haven_labelled_spss.}
+\item{x}{A vector inheriting from `haven_labelled`.}
 
 \item{id}{The survey identifier.}
 }
 \value{
-A vector of labelled_spss_survey
+A labelled_spss_survey vector.
 }
 \description{
-Labelled to labelled_spss_survey
+Convert a haven-labelled vector while preserving its variable
+label, value labels and missing value definitions.
 }
 \seealso{
 Other type conversion functions:
