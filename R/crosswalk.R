@@ -138,10 +138,38 @@ crosswalk_surveys <- function(crosswalk_table,
       } else {
         local_na_values <- na_values
       }
-
+      
+      # Validate source coding before applying exact label mappings.
       harmonize_one <- function(x) {
-        # Harmonize values using exact label matching rather 
-        # than regular expressions.
+        if ("val_numeric_orig" %in% names(mapping)) {
+          source_labels <- labelled::val_labels(x)
+          actual_codes <- unname(
+            source_labels[mapping$val_label_orig]
+          )
+          
+          contradictory <- which(
+            !is.na(mapping$val_numeric_orig) &
+              (
+                is.na(actual_codes) |
+                  actual_codes != mapping$val_numeric_orig
+              )
+          )
+          
+          if (length(contradictory) > 0) {
+            stop(
+              paste0(
+                "Original value codes do not match source labels ",
+                "for variable '", var, "': ",
+                paste(
+                  mapping$val_label_orig[contradictory],
+                  collapse = ", "
+                )
+              ),
+              call. = FALSE
+            )
+          }
+        }
+        
         harmonize_values_internal(
           x = x,
           harmonize_labels = list(
