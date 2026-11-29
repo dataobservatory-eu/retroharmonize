@@ -41,11 +41,10 @@ docs/
 .RDataTmp1
 retroharmonize.txt
 .positai
-
 data-raw/gesis
-
-
 # bash files
 *.sh
 march.sh
 list.shreview-retroharmonize.txt
+review-retroharmonize.txt
+combined.txt
