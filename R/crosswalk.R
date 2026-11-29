@@ -454,7 +454,7 @@ crosswalk <- function(survey_list,
   )
 
   if (!is.null(crosswalked) & length(crosswalked) > 1) {
-    suppressMessages(purrr::reduce(crosswalked, full_join))
+    dplyr::bind_rows(crosswalked)
   } else {
     crosswalked
   }
