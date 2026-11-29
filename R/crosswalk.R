@@ -141,8 +141,28 @@ crosswalk_surveys <- function(crosswalk_table,
       
       # Validate source coding before applying exact label mappings.
       harmonize_one <- function(x) {
+        source_labels <- labelled::val_labels(x)
+        source_names <- names(source_labels)
+        
+        # Reject ambiguous source labels used in the crosswalk.
+        ambiguous_labels <- intersect(
+          source_names[duplicated(source_names)],
+          mapping$val_label_orig
+        )
+        
+        if (length(ambiguous_labels) > 0L) {
+          stop(
+            paste0(
+              "Ambiguous source value labels for variable '",
+              var, "': ",
+              paste(ambiguous_labels, collapse = ", ")
+            ),
+            call. = FALSE
+          )
+        }
+        
+        # Validate original code-label associations.
         if ("val_numeric_orig" %in% names(mapping)) {
-          source_labels <- labelled::val_labels(x)
           actual_codes <- unname(
             source_labels[mapping$val_label_orig]
           )
@@ -155,7 +175,7 @@ crosswalk_surveys <- function(crosswalk_table,
               )
           )
           
-          if (length(contradictory) > 0) {
+          if (length(contradictory) > 0L) {
             stop(
               paste0(
                 "Original value codes do not match source labels ",
