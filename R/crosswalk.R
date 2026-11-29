@@ -296,6 +296,53 @@ is.crosswalk_table <- function(ctable) {
     msg = "The crosstable must have at least an 'id' and a 'var_name_orig', 'var_name_target' columns."
   )
 
+  # Validate consistency of original-to-target value mappings.
+  mapping_columns <- c(
+    "val_numeric_orig",
+    "val_numeric_target",
+    "val_label_target"
+  )
+  
+  if (all(mapping_columns %in% names(ctable))) {
+    contradictions <- ctable %>%
+      dplyr::filter(!is.na(val_numeric_orig)) %>%
+      dplyr::distinct(
+        id,
+        var_name_orig,
+        var_name_target,
+        val_numeric_orig,
+        val_numeric_target,
+        val_label_target
+      ) %>%
+      dplyr::group_by(
+        id,
+        var_name_orig,
+        var_name_target,
+        val_numeric_orig
+      ) %>%
+      dplyr::tally() %>%
+      dplyr::filter(n > 1L) %>%
+      dplyr::ungroup()
+    
+    if (nrow(contradictions) > 0L) {
+      stop(
+        paste0(
+          "Contradictory value mappings:\n",
+          paste(
+            paste0(
+              "Survey '", contradictions$id,
+              "', variable '", contradictions$var_name_orig,
+              "', original code ", contradictions$val_numeric_orig
+            ),
+            collapse = "\n"
+          )
+        ),
+        call. = FALSE
+      )
+    }
+  }
+  
+  # Validate uniqueness of target variable names within each survey.
   duplicates <- ctable %>%
     dplyr::select(all_of(c("id", "var_name_orig", "var_name_target"))) %>%
     dplyr::distinct(id, var_name_orig, var_name_target, .keep_all = TRUE) %>%
