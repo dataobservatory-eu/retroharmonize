@@ -3,7 +3,7 @@
 \name{collect_val_labels}
 \alias{collect_val_labels}
 \alias{collect_na_labels}
-\title{Collect labels from metadata file}
+\title{Collect value labels from survey metadata}
 \usage{
 collect_val_labels(metadata)
 
@@ -11,23 +11,36 @@ collect_na_labels(metadata)
 }
 \arguments{
 \item{metadata}{A metadata data frame created by
-\code{\link{metadata_create}}.}
+[metadata_create()].}
 }
 \value{
-The unique valid labels or the user-defined missing
-labels found in all the files analyzed in \code{metadata}.
+A character vector of unique value labels.
+  If no labels are found, an empty character vector is returned.
 }
 \description{
-Collect labels from metadata file
+Extract unique valid or user-defined missing value labels
+from survey metadata.
+}
+\details{
+`collect_val_labels()` collects labels from the `valid_labels`
+column of the metadata.
+
+`collect_na_labels()` collects labels from the `na_labels`
+column of the metadata.
+
+Duplicate labels are removed, preserving their first occurrence.
 }
 \examples{
-test_survey <- retroharmonize::read_rds(
-  file = system.file("examples", "ZA7576.rds",
+test_survey <- read_rds(
+  file = system.file(
+    "examples",
+    "ZA7576.rds",
     package = "retroharmonize"
   ),
   id = "test"
 )
-example_metadata <- metadata_create(test_survey)
+
+example_metadata <- metadata_create(survey_list = test_survey)
 
 collect_val_labels(metadata = example_metadata)
 collect_na_labels(metadata = example_metadata)
