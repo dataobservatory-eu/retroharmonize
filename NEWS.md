@@ -46,6 +46,23 @@
 * Fixed `remove_na_range()` to preserve missing value
   definitions whenever observations fall within the
   defined missing value interval.
+* Fix labelled vector concatenation and remove obsolete 
+  conversion helper.
+* Refactored `metadata_create()` and
+  `metadata_survey_create()` to simplify metadata extraction
+  and remove the dependency on assertthat in these functions.
+* Fixed incorrect variable label alignment and missing
+  survey identifier handling.
+* Preserved value code-label associations and original
+  value code types during metadata extraction.
+* Corrected the classification of value labels within
+  user-defined missing value ranges.
+* Standardized metadata list columns across labelled,
+  unlabelled and empty surveys.
+* Fixed file path delegation and the deprecated
+  `metadata_waves_create()` wrapper.
+* Expanded regression tests for metadata extraction,
+  including compatibility with both survey classes
 
 Added regression tests for all six improvements. Public
 function signatures remain unchanged, and no new package

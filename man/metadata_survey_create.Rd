@@ -7,20 +7,8 @@
 metadata_survey_create(survey)
 }
 \arguments{
-\item{survey}{A survey object of class [survey()].
-
-  Survey objects are typically created with:
-
-  \itemize{
-    \item [read_rds()]
-    \item [read_spss()]
-    \item [read_dta()]
-    \item [read_csv()]
-    \item [read_survey()]
-  }
-
-  Survey objects can also be created manually from a data frame
-  with [survey()].}
+\item{survey}{An object of class [survey()] or
+[survey_df()].}
 }
 \value{
 A nested data frame containing:
@@ -29,39 +17,40 @@ A nested data frame containing:
   \item{filename}{Original survey file name.}
   \item{id}{Survey identifier.}
   \item{var_name_orig}{Original variable name.}
-  \item{class_orig}{Imported storage class.}
-  \item{var_label_orig}{Original variable label.}
+  \item{class_orig}{First imported variable class.}
+  \item{var_label_orig}{Normalized variable label.}
   \item{labels}{List column of value labels.}
-  \item{valid_labels}{List column of non-missing value labels.}
-  \item{na_labels}{List column of user-defined missing labels.}
-  \item{na_range}{List column containing user-defined missing ranges.}
+  \item{valid_labels}{List column of valid value labels.}
+  \item{na_labels}{List column of missing value labels.}
+  \item{na_range}{List column of missing value ranges.}
   \item{n_labels}{Number of labelled categories.}
-  \item{n_valid_labels}{Number of non-missing categories.}
-  \item{n_na_labels}{Number of missing categories.}
+  \item{n_valid_labels}{Number of valid labelled categories.}
+  \item{n_na_labels}{Number of missing labelled categories.}
 }
 }
 \description{
-Extract variable-level metadata from a survey dataset and return
-the result as a nested data frame.
+Extract variable-level metadata from a survey dataset.
+Preserve the original value code-label associations and
+distinguish valid labels from user-defined missing labels.
 }
 \details{
-The metadata table contains:
+Variable labels are normalized with
+`var_label_normalize()`.
 
-\itemize{
-  \item variable names and labels,
-  \item imported storage classes,
-  \item value labels,
-  \item user-defined missing values,
-  \item missing value ranges,
-  \item and summary counts of labelled categories.
-}
+Value labels are classified as missing when their codes
+occur among the user-defined missing values or within
+the inclusive user-defined missing value range.
 
-For multiple surveys, use [metadata_create()], which applies
-`metadata_survey_create()` across a list of surveys or survey files.
+Missing metadata are represented by NA values.
+Value label and missing range columns are always list
+columns, including for surveys without labelled variables.
+
+For backward compatibility, lists of surveys and character
+vectors of survey paths are delegated to [metadata_create()].
 }
 \examples{
 metadata_survey_create(
-  survey = read_rds(
+  read_rds(
     system.file(
       "examples",
       "ZA7576.rds",

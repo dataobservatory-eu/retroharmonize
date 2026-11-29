@@ -107,8 +107,7 @@ importFrom(dplyr,
   mutate_all,
   pull,
   select,
-  tally,
-  ungroup
+  tally
 )
 importFrom(fs,
   dir_exists,
@@ -139,7 +138,6 @@ importFrom(labelled,
 )
 importFrom(magrittr,"%>%")
 importFrom(purrr,
-  map,
   reduce,
   safely,
   set_names
@@ -160,10 +158,6 @@ importFrom(tibble,
   deframe,
   rowid_to_column,
   tibble
-)
-importFrom(tidyr,
-  nest,
-  unnest
 )
 importFrom(tidyselect,
   all_of,

@@ -10,39 +10,36 @@ metadata_create(survey_list = NULL, survey_paths = NULL, .f = NULL)
 metadata_waves_create(survey_list)
 }
 \arguments{
-\item{survey_list}{Optional list of survey objects of class
-[survey()].}
+\item{survey_list}{A survey object or a list of objects of
+class [survey()] or [survey_df()].}
 
-\item{survey_paths}{Optional character vector containing paths to
-survey files.}
+\item{survey_paths}{Optional character vector containing
+paths to survey files.}
 
-\item{.f}{Import function used to read surveys from
-`survey_paths`. When `NULL`, the import function is inferred from
-the file extension.}
+\item{.f}{Import function used to read survey files.
+When NULL, the import function is inferred from the
+file extension.}
 }
 \value{
-A data frame containing variable-level survey metadata.
+A data frame containing variable-level metadata.
+  Value labels and missing value definitions are stored
+  in list columns.
 }
 \description{
-Create a variable-level metadata table from one or more survey
-datasets. Metadata are extracted either from survey objects already
-loaded into memory or directly from survey files.
+Extract variable-level metadata from one or more survey
+datasets supplied as survey objects or survey files.
 }
 \details{
-The resulting metadata table contains information about:
+Metadata include variable names, normalized variable labels,
+imported classes, value labels, user-defined missing values
+and missing value ranges.
 
-\itemize{
-  \item variable names and labels,
-  \item storage classes,
-  \item value labels,
-  \item user-defined missing values,
-  \item and missing value ranges.
-}
 
-`metadata_create()` is a convenience wrapper around repeated
-[metadata_survey_create()] calls.
+When both `survey_list` and `survey_paths` are supplied,
+`survey_list` takes precedence.
 
-The form \code{metadata_waves_create} is deprecated.
+`metadata_waves_create()` is deprecated.
+Use `metadata_create()` instead.
 }
 \examples{
 examples_dir <- system.file(
@@ -50,20 +47,18 @@ examples_dir <- system.file(
   package = "retroharmonize"
 )
 
-my_rds_files <- dir(examples_dir)[grepl(
-  "\\\\.rds$",
-  dir(examples_dir)
-)]
-
-example_surveys <- read_surveys(
-  file.path(examples_dir, my_rds_files)
+survey_paths <- list.files(
+  examples_dir,
+  pattern = "\\\\.rds$",
+  full.names = TRUE
 )
 
-metadata_create(example_surveys)
+metadata_create(survey_paths = survey_paths)
 
 }
 \seealso{
-[metadata_survey_create()], [create_variable_catalog()]
+[metadata_survey_create()],
+  [create_variable_catalog()]
 
 Other metadata functions:
 \code{\link[=create_codebook]{create_codebook()}},

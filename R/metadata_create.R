@@ -1,33 +1,27 @@
 #' Create metadata tables from survey datasets
 #'
-#' Create a variable-level metadata table from one or more survey
-#' datasets. Metadata are extracted either from survey objects already
-#' loaded into memory or directly from survey files.
+#' Extract variable-level metadata from one or more survey
+#' datasets supplied as survey objects or survey files.
 #'
-#' The resulting metadata table contains information about:
+#' Metadata include variable names, normalized variable labels,
+#' imported classes, value labels, user-defined missing values
+#' and missing value ranges.
 #'
-#' \itemize{
-#'   \item variable names and labels,
-#'   \item storage classes,
-#'   \item value labels,
-#'   \item user-defined missing values,
-#'   \item and missing value ranges.
-#' }
+#' @param survey_list A survey object or a list of objects of
+#'   class [survey()] or [survey_df()].
+#' @param survey_paths Optional character vector containing
+#'   paths to survey files.
+#' @param .f Import function used to read survey files.
+#'   When NULL, the import function is inferred from the
+#'   file extension.
 #'
-#' `metadata_create()` is a convenience wrapper around repeated
-#' [metadata_survey_create()] calls.
+#' @return A data frame containing variable-level metadata.
+#'   Value labels and missing value definitions are stored
+#'   in list columns.
 #'
-#' @param survey_paths Optional character vector containing paths to
-#'   survey files.
-#'
-#' @param survey_list Optional list of survey objects of class
-#'   [survey()].
-#'
-#' @param .f Import function used to read surveys from
-#'   `survey_paths`. When `NULL`, the import function is inferred from
-#'   the file extension.
-#'
-#' @return A data frame containing variable-level survey metadata.
+#' @details
+#' When both `survey_list` and `survey_paths` are supplied,
+#' `survey_list` takes precedence.
 #'
 #' @examples
 #' examples_dir <- system.file(
@@ -35,99 +29,88 @@
 #'   package = "retroharmonize"
 #' )
 #'
-#' my_rds_files <- dir(examples_dir)[grepl(
-#'   "\\.rds$",
-#'   dir(examples_dir)
-#' )]
-#'
-#' example_surveys <- read_surveys(
-#'   file.path(examples_dir, my_rds_files)
+#' survey_paths <- list.files(
+#'   examples_dir,
+#'   pattern = "\\.rds$",
+#'   full.names = TRUE
 #' )
 #'
-#' metadata_create(example_surveys)
+#' metadata_create(survey_paths = survey_paths)
 #'
 #' @family metadata functions
-#' @seealso [metadata_survey_create()], [create_variable_catalog()]
+#' @seealso [metadata_survey_create()],
+#'   [create_variable_catalog()]
 #' @export
-
 metadata_create <- function(survey_list = NULL,
                             survey_paths = NULL,
                             .f = NULL) {
   if (!is.null(survey_list)) {
     validate_survey_list(survey_list)
-    if (!"list" %in% class(survey_list)) {
-      assert_that(is.survey(survey_list),
-        msg = "metadata_create(survey_list, ...) is neither a list nor a survey."
-      )
-      survey_id <- attr(survey_list, "id")
-      survey_list <- list(i = survey_list)
-      names(survey_list)[1] <- survey_id
-    }
-    metadata_list <- lapply(survey_list, metadata_survey_create)
-    do.call(rbind, metadata_list)
-  } else if (is.null(survey_paths)) {
-    stop("Error in metadata_surveys_create(): both 'survey_list' and 'survey_paths' are NULL.")
-  } else {
-    validate_survey_files(survey_paths)
-    read_survey_create_metadata <- function(x, .f) {
-      tmp <- read_survey(x, .f)
-      message("Read: ", x)
-      metadata_survey_create(tmp)
+
+    if (is.survey(survey_list)) {
+      survey_list <- list(survey_list)
     }
 
     metadata_list <- lapply(
-      X = survey_paths,
-      FUN = function(x) read_survey_create_metadata(x, .f)
+      survey_list,
+      metadata_survey_create
     )
-    do.call(rbind, metadata_list)
+  } else if (!is.null(survey_paths)) {
+    validate_survey_files(survey_paths)
+
+    metadata_list <- lapply(
+      survey_paths,
+      function(path) {
+        s <- read_survey(path, .f)
+        message("Read: ", path)
+        metadata_survey_create(s)
+      }
+    )
+  } else {
+    stop(
+      "Either 'survey_list' or 'survey_paths' must be supplied.",
+      call. = FALSE
+    )
   }
+
+  dplyr::bind_rows(metadata_list) %>%
+    as.data.frame()
 }
 
 #' @rdname metadata_create
-#' @details The form \code{metadata_waves_create} is deprecated.
-
+#' @details
+#' `metadata_waves_create()` is deprecated.
+#' Use `metadata_create()` instead.
 metadata_waves_create <- function(survey_list) {
-  .Deprecated(
-    new = "metadata_surveys_create",
-    msg = "metadata_waves_create() is deprecated, use create_surveys_metadata() instead",
-    old = "merge_waves"
-  )
-  metadata_survey_create(survey_list)
+  .Deprecated("metadata_create")
+
+  metadata_create(survey_list = survey_list)
 }
+
 
 #' Create variable-level metadata from a survey dataset
 #'
-#' Extract variable-level metadata from a survey dataset and return
-#' the result as a nested data frame.
+#' Extract variable-level metadata from a survey dataset.
+#' Preserve the original value code-label associations and
+#' distinguish valid labels from user-defined missing labels.
 #'
-#' The metadata table contains:
+#' @param survey An object of class [survey()] or
+#'   [survey_df()].
 #'
-#' \itemize{
-#'   \item variable names and labels,
-#'   \item imported storage classes,
-#'   \item value labels,
-#'   \item user-defined missing values,
-#'   \item missing value ranges,
-#'   \item and summary counts of labelled categories.
-#' }
+#' @details
+#' Variable labels are normalized with
+#' `var_label_normalize()`.
 #'
-#' For multiple surveys, use [metadata_create()], which applies
-#' `metadata_survey_create()` across a list of surveys or survey files.
+#' Value labels are classified as missing when their codes
+#' occur among the user-defined missing values or within
+#' the inclusive user-defined missing value range.
 #'
-#' @param survey A survey object of class [survey()].
+#' Missing metadata are represented by NA values.
+#' Value label and missing range columns are always list
+#' columns, including for surveys without labelled variables.
 #'
-#'   Survey objects are typically created with:
-#'
-#'   \itemize{
-#'     \item [read_rds()]
-#'     \item [read_spss()]
-#'     \item [read_dta()]
-#'     \item [read_csv()]
-#'     \item [read_survey()]
-#'   }
-#'
-#'   Survey objects can also be created manually from a data frame
-#'   with [survey()].
+#' For backward compatibility, lists of surveys and character
+#' vectors of survey paths are delegated to [metadata_create()].
 #'
 #' @return A nested data frame containing:
 #'
@@ -135,20 +118,20 @@ metadata_waves_create <- function(survey_list) {
 #'   \item{filename}{Original survey file name.}
 #'   \item{id}{Survey identifier.}
 #'   \item{var_name_orig}{Original variable name.}
-#'   \item{class_orig}{Imported storage class.}
-#'   \item{var_label_orig}{Original variable label.}
+#'   \item{class_orig}{First imported variable class.}
+#'   \item{var_label_orig}{Normalized variable label.}
 #'   \item{labels}{List column of value labels.}
-#'   \item{valid_labels}{List column of non-missing value labels.}
-#'   \item{na_labels}{List column of user-defined missing labels.}
-#'   \item{na_range}{List column containing user-defined missing ranges.}
+#'   \item{valid_labels}{List column of valid value labels.}
+#'   \item{na_labels}{List column of missing value labels.}
+#'   \item{na_range}{List column of missing value ranges.}
 #'   \item{n_labels}{Number of labelled categories.}
-#'   \item{n_valid_labels}{Number of non-missing categories.}
-#'   \item{n_na_labels}{Number of missing categories.}
+#'   \item{n_valid_labels}{Number of valid labelled categories.}
+#'   \item{n_na_labels}{Number of missing labelled categories.}
 #' }
 #'
 #' @examples
 #' metadata_survey_create(
-#'   survey = read_rds(
+#'   read_rds(
 #'     system.file(
 #'       "examples",
 #'       "ZA7576.rds",
@@ -157,238 +140,200 @@ metadata_waves_create <- function(survey_list) {
 #'   )
 #' )
 #'
-#' @importFrom assertthat assert_that
-#' @importFrom dplyr group_by left_join mutate select ungroup
-#' @importFrom labelled na_range na_values val_labels var_label
-#' @importFrom purrr map
-#' @importFrom tibble tibble
-#' @importFrom tidyr nest unnest
-#'
 #' @family metadata functions
 #' @seealso [metadata_create()], [create_variable_catalog()]
 #' @export
-
 metadata_survey_create <- function(survey) {
-  ## Assertions before running the function -----------------------------
-  if ("list" %in% class(survey)) {
-    assert_that(all(vapply(survey, is.survey, logical(1))),
-      msg = "Parameter 'survey' is not of s3 class survey or a list of them. See ?is.survey."
+  if (is.character(survey)) {
+    warning(
+      paste0(
+        "Interpreting 'survey' as survey file paths. ",
+        "See ?metadata_create."
+      ),
+      call. = FALSE
     )
-    metadata_df <- metadata_create(survey_list = survey)
-    return(metadata_df)
-  } else if (
-    # Accidentally the file names were supplied.
-    # This will validate if the surveys are indeed existing files.
-    is.character(survey)) {
-    warning("The parameter 'survey' is not a single survey but a character vector. Try to understand them as a file names. See ?metadata_create.")
-    metadata_df <- metadata_create(survey_list = survey)
-    return(metadata_df)
-  } else {
-    assert_that(is.survey(survey),
-      msg = "Parameter 'survey' must be of s3 class survey. See ?is.survey."
+
+    return(metadata_create(survey_paths = survey))
+  }
+
+  if (is.list(survey) && !is.data.frame(survey)) {
+    return(metadata_create(survey_list = survey))
+  }
+
+  if (!is.survey(survey)) {
+    stop(
+      "'survey' must be a survey or survey_df object.",
+      call. = FALSE
     )
   }
 
-  filename <- attr(survey, "filename")
+  filename <- attr(survey, "filename", exact = TRUE)
+  id <- survey_id(survey)
 
-  if (is.null(filename)) filename <- "unknown"
+  if (is.null(filename)) {
+    filename <- "unknown"
+  }
 
-  id <- ifelse(is.null(attr(survey, "id")), attr(survey, "identifier"), attr(survey, "id"))
-  if (is.null(id)) id <- "missing"
+  if (is.null(id)) {
+    id <- "missing"
+  }
 
-  if (ncol(survey) == 0) {
-    # Special case when file could not be read and survey is empty
+  if (ncol(survey) == 0L) {
     return(metadata_initialize(
       filename = filename,
       id = paste0(filename, " could not be read.")
     ))
   }
 
-  var_label_orig <- lapply(survey, labelled::var_label)
+  var_label_orig <- vapply(
+    survey,
+    function(x) {
+      label <- labelled::var_label(x)
 
-  class_orig <- vapply(survey, function(x) class(x)[1], character(1))
+      if (is.null(label)) {
+        return("")
+      }
 
-  metadata <- tibble(
+      as.character(label)
+    },
+    character(1)
+  )
+
+  class_orig <- vapply(
+    survey,
+    function(x) class(x)[1],
+    character(1)
+  )
+
+  value_metadata <- lapply(
+    survey,
+    metadata_value_labels
+  )
+
+  tibble::tibble(
     filename = filename,
     id = id,
     var_name_orig = names(survey),
-    class_orig = class_orig,
-    var_label_orig = ifelse(vapply(var_label_orig, is.null, logical(1)),
-      "",
-      unlist(var_label_orig)
-    ) %>%
-      as.character() %>%
-      var_label_normalize()
-  )
-
-  fn_valid_range <- function(x) {
-    labelled::val_labels(x)[!labelled::val_labels(x) %in% labelled::na_values(x)]
-  }
-
-  na_labels <- function(x) {
-    # labels that refer to na_values
-    labs <- labelled::val_labels(x)
-    if (is.null(labs)) {
-      return(NA_character_)
-    }
-    selected_labs <- labelled::na_values(x)
-    labs[labs %in% selected_labs]
-  }
-
-  to_list_column <- function(.f = "na_values") {
-    if (.f == "na_labels") {
-      x <- sapply(
-        survey,
-        na_labels
-      )
-    } else if (.f == "na_range") {
-      x <- sapply(
-        survey,
-        labelled::na_range
-      )
-    } else if (.f == "valid_range") {
-      x <- sapply(
-        survey,
-        fn_valid_range
-      )
-    } else if (.f == "labels") {
-      x <- sapply(
-        survey,
-        labelled::val_labels
-      )
-    } else {
-      stop(
-        "Unknown metadata field: ",
-        .f
-      )
-    }
-
-    x[vapply(x, is.null, logical(1))] <- NA_character_
-
-    names(x) <- names(survey)
-
-    x
-  }
-
-  range_df <- tibble::tibble(
-    var_name_orig = names(survey),
-    labels = rep(NA_character_, length(names(survey))),
-    valid_labels = rep(NA_character_, length(names(survey))),
-    na_labels = rep(NA_character_, length(names(survey))),
-    na_range = rep(NA_character_, length(names(survey))),
-    n_labels = rep(0, length(names(survey))),
-    n_valid_labels = rep(0, length(names(survey))),
-    n_na_labels = rep(0, length(names(survey)))
-  )
-
-  if (
-    any(vapply(
-      lapply(survey, class),
-      function(x) any(grepl("labelled", x)),
-      logical(1)
-    ))
-  ) {
-    range_df <- tibble::tibble(
-      var_name_orig = names(survey),
-      labels = to_list_column(.f = "labels"),
-      valid_labels = to_list_column(.f = "valid_range"),
-      na_labels = to_list_column(.f = "na_labels"),
-      na_range = to_list_column(.f = "na_range")
+    class_orig = unname(class_orig),
+    var_label_orig = var_label_normalize(
+      unname(var_label_orig)
+    ),
+    labels = lapply(value_metadata, `[[`, "labels"),
+    valid_labels = lapply(value_metadata, `[[`, "valid_labels"),
+    na_labels = lapply(value_metadata, `[[`, "na_labels"),
+    na_range = lapply(value_metadata, `[[`, "na_range"),
+    n_labels = vapply(
+      value_metadata,
+      `[[`,
+      numeric(1),
+      "n_labels"
+    ),
+    n_valid_labels = vapply(
+      value_metadata,
+      `[[`,
+      numeric(1),
+      "n_valid_labels"
+    ),
+    n_na_labels = vapply(
+      value_metadata,
+      `[[`,
+      numeric(1),
+      "n_na_labels"
     )
-    label_length <- function(x) {
-      ifelse(is.na(x[[1]])[1] | length(x[[1]]) == 0,
-        0, length(x[[1]])
-      )
-    }
-
-    range_df$n_labels <- vapply(
-      1:nrow(range_df),
-      function(x) label_length(range_df$labels[x]),
-      numeric(1)
-    )
-    range_df$n_valid_labels <- vapply(
-      1:nrow(range_df),
-      function(x) label_length(range_df$valid_labels[x]),
-      numeric(1)
-    )
-    range_df$n_na_labels <- vapply(
-      1:nrow(range_df),
-      function(x) label_length(range_df$na_labels[x]),
-      numeric(1)
-    )
-  } else {
-    ## Special case when there are no labelled variables present
-    return(
-      metadata %>%
-        left_join(range_df,
-          by = "var_name_orig"
-        ) %>%
-        as.data.frame()
-    )
-  }
-
-  return_df <- metadata %>%
-    left_join(
-      range_df %>%
-        group_by(var_name_orig) %>%
-        tidyr::nest(),
-      by = "var_name_orig"
-    ) %>%
-    tidyr::unnest(cols = "data") %>%
-    ungroup() %>%
-    mutate(
-      n_na_labels = as.numeric(n_na_labels),
-      n_valid_labels = as.numeric(n_valid_labels),
-      n_labels = as.numeric(n_labels)
-    ) %>%
+  ) %>%
     as.data.frame()
-
-  change_label_to_empty <- function() {
-    "none" <- NA_real_
-  }
-  ## Avoid the accidental creation of empty CHARACTER lists, because they do not bind with
-  ## numeric lists.
-
-  return_df$label_type <- vapply(return_df$labels, function(x) class(x)[1], character(1))
-  return_dflabels <- ifelse(return_df$label_type == "character" & return_df$n_labels == 0,
-    yes = change_label_to_empty(),
-    no = return_df$labels
-  )
-  return_df$valid_labels <- ifelse(return_df$label_type == "character" & return_df$n_labels == 0,
-    yes = change_label_to_empty(),
-    no = return_df$valid_labels
-  )
-  return_df$na_labels <- ifelse(return_df$label_type == "character" & return_df$n_labels == 0,
-    yes = change_label_to_empty(),
-    no = return_df$na_labels
-  )
-
-  return_df %>%
-    select(-label_type)
 }
 
-# -----------------------------------------------------------------------
-#' @title Initialize a metadata data frame
+
+#' Extract value label metadata from a variable
 #'
-#' @importFrom tibble tibble
-#' @param filename A file name
-#' @param id An id.
-#' @return A nested data frame with metadata and the range of
-#' labels, na_values and the na_range itself.
+#' Classify value labels according to discrete missing value
+#' codes and inclusive missing value ranges.
+#' Preserve the original value codes and their labels.
+#'
+#' @param x A survey variable.
+#'
+#' @return A list containing value labels, valid labels,
+#'   missing labels, the missing value range and category
+#'   counts.
 #' @keywords internal
+#' @noRd
+metadata_value_labels <- function(x) {
+  labels <- labelled::val_labels(x)
+  na_values <- labelled::na_values(x)
+  na_range <- labelled::na_range(x)
+
+  if (is.null(na_range)) {
+    na_range <- NA_character_
+  }
+
+  if (is.null(labels) || length(labels) == 0L) {
+    return(list(
+      labels = NA_character_,
+      valid_labels = NA_character_,
+      na_labels = NA_character_,
+      na_range = na_range,
+      n_labels = 0,
+      n_valid_labels = 0,
+      n_na_labels = 0
+    ))
+  }
+
+  is_missing <- labels %in% na_values
+
+  if (is.numeric(labels) &&
+    is.numeric(na_range) &&
+    length(na_range) == 2L &&
+    !anyNA(na_range)) {
+    is_missing <- is_missing |
+      (
+        !is.na(labels) &
+          labels >= min(na_range) &
+          labels <= max(na_range)
+      )
+  }
+
+  valid_labels <- labels[!is_missing]
+  na_labels <- labels[is_missing]
+
+  list(
+    labels = labels,
+    valid_labels = valid_labels,
+    na_labels = na_labels,
+    na_range = na_range,
+    n_labels = length(labels),
+    n_valid_labels = length(valid_labels),
+    n_na_labels = length(na_labels)
+  )
+}
+
+
+#' Initialize an empty survey metadata table
+#'
+#' Create a single placeholder metadata record for a survey
+#' without variables.
+#'
+#' @param filename Original survey file name.
+#' @param id Survey identifier.
+#'
+#' @return A data frame with the standard twelve-column
+#'   metadata schema and zero labelled categories.
+#' @keywords internal
+#' @noRd
 metadata_initialize <- function(filename, id) {
-  tibble(
+  tibble::tibble(
     filename = filename,
     id = id,
-    class_orig = NA_character_,
     var_name_orig = NA_character_,
+    class_orig = NA_character_,
     var_label_orig = NA_character_,
-    labels = NA_character_,
-    valid_labels = list("none" = NA_real_),
-    na_labels = list("none" = NA_real_),
-    na_range = list("none" = NA_real_),
+    labels = list(NA_character_),
+    valid_labels = list(NA_character_),
+    na_labels = list(NA_character_),
+    na_range = list(NA_character_),
     n_labels = 0,
     n_valid_labels = 0,
     n_na_labels = 0
-  )
+  ) %>%
+    as.data.frame()
 }
