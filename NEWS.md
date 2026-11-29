@@ -1,4 +1,4 @@
-# retroharmonize 0.2.8001
+# retroharmonize development version
 
 ### Bug fixes and reliability improvements
 
@@ -18,6 +18,16 @@
 Added regression tests for all six improvements. Public
 function signatures remain unchanged, and no new package
 dependencies were introduced.
+
+
+# retroharmonize 0.2.8
+
+* Improved S3 class implementations and method consistency.
+* Revised unit tests for S3 methods, including arithmetic
+  operations and snapshot tests.
+* Improved code readability and documentation.
+* Updated spelling exceptions and addressed CRAN submission
+  requirements.
 
 # retroharmonize 0.2.7
 * Due to an archived dependency, the package was temporary archived on CRAN, this
