@@ -101,7 +101,6 @@ importFrom(dplyr,
   full_join,
   group_by,
   if_else,
-  inner_join,
   left_join,
   mutate,
   mutate_all,
@@ -110,10 +109,7 @@ importFrom(dplyr,
   tally
 )
 importFrom(fs,
-  dir_exists,
-  file_exists,
   is_file,
-  path_ext,
   path_ext_remove,
   path_file
 )

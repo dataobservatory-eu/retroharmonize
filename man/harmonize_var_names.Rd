@@ -13,40 +13,41 @@ harmonize_var_names(
 )
 }
 \arguments{
-\item{survey_list}{A list of survey objects, typically imported
-with [read_surveys()].}
+\item{survey_list}{A list of objects of class [survey()]
+or [survey_df()], typically imported with [read_surveys()].}
 
-\item{metadata}{A metadata table containing harmonization rules.
-Typically created with [metadata_create()] and combined across
-surveys.}
+\item{metadata}{A data frame containing harmonization rules,
+typically derived from [metadata_create()].}
 
-\item{old}{Name of the column in `metadata` containing
-the original variable names.}
+\item{old}{Name of the metadata column containing the
+original variable names.}
 
-\item{new}{Name of the column in `metadata` containing
-the harmonized variable names.}
+\item{new}{Name of the metadata column containing the
+harmonized variable names.}
 
-\item{rowids}{Logical. Should original `rowid` variables
-be renamed to `"uniqid"`?}
+\item{rowids}{Reserved for backward compatibility.
+Row identifier variables are renamed only when explicitly
+specified in the metadata table.}
 }
 \value{
 A list of surveys with harmonized variable names.
 }
 \description{
-`harmonize_var_names()` renames variables across multiple
-surveys to a shared harmonized naming scheme.
-
-The harmonization rules are defined in a metadata table,
-typically created with [metadata_create()].
+Rename and optionally subset variables across survey
+datasets using a metadata crosswalk table.
 }
 \details{
-Harmonize variable names in a list of survey objects using
-a metadata crosswalk table.
+Harmonization rules are matched to surveys by filename.
+Only variables included in the metadata table are retained.
+The original variable order, observation values, variable
+attributes and survey-level metadata are preserved.
 
+Identical repeated mappings are accepted. Contradictory
+mappings, duplicate target names and missing or empty
+target names are rejected.
 
-The function can also be used for survey subsetting workflows.
-If `metadata` contains only a subset of variables for a survey,
-only those variables are retained in the harmonized output.
+If metadata are unavailable for a survey, a warning is
+issued and a survey with no variables is returned.
 }
 \examples{
 examples_dir <- system.file(
@@ -54,25 +55,21 @@ examples_dir <- system.file(
   package = "retroharmonize"
 )
 
-survey_files <- dir(
+survey_files <- list.files(
   examples_dir,
-  pattern = "\\\\.rds$"
+  pattern = "\\\\.rds$",
+  full.names = TRUE
 )
 
-example_surveys <- read_surveys(
-  file.path(examples_dir, survey_files)
-)
+example_surveys <- read_surveys(survey_files)
 
-metadata <- metadata_create(
-  example_surveys
-)
+metadata <- metadata_create(example_surveys)
 
-metadata$var_name_suggested <-
-  label_normalize(metadata$var_name)
+metadata$var_name_suggested <- metadata$var_name_orig
 
 metadata$var_name_suggested[
-  metadata$label_orig == "age_education"
-] <- "age_education"
+  metadata$var_name_orig == "rowid"
+] <- "uniqid"
 
 harmonized_surveys <- harmonize_var_names(
   survey_list = example_surveys,
@@ -83,8 +80,7 @@ harmonized_surveys[[1]]
 
 }
 \seealso{
-[metadata_create()],
-[crosswalk()]
+[metadata_create()], [crosswalk()]
 
 Other harmonization functions:
 \code{\link[=collect_val_labels]{collect_val_labels()}},

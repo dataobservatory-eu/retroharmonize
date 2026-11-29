@@ -63,6 +63,20 @@
   `metadata_waves_create()` wrapper.
 * Expanded regression tests for metadata extraction,
   including compatibility with both survey classes
+* Improved `read_surveys()` to accept both import function
+  names and function objects, including custom importers.
+* Fixed forwarding of survey identifiers, DOIs and additional
+  import arguments.
+* Added validation of identifier and DOI vector lengths,
+  preserving metadata alignment when missing files are excluded.
+* Made file extension detection case-insensitive and improved
+  import error diagnostics.
+* Removed the `assertthat` dependency from `read_surveys.R`.
+* Fixed `document_surveys()` to respect custom import functions
+  and correctly report import progress.
+* Fixed delegation in the deprecated `document_waves()` wrapper.
+* Modernized documentation and substantially extended regression
+  test coverage for survey import and documentation.
 
 Added regression tests for all six improvements. Public
 function signatures remain unchanged, and no new package
