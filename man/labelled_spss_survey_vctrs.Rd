@@ -9,7 +9,7 @@
 \alias{vec_cast.double.retroharmonize_labelled_spss_survey}
 \alias{vec_cast.integer.retroharmonize_labelled_spss_survey}
 \alias{vec_cast.character.retroharmonize_labelled_spss_survey}
-\title{vctrs type and casting methods for labelled survey vectors}
+\title{Type and casting methods for labelled survey vectors}
 \usage{
 \method{vec_ptype2}{retroharmonize_labelled_spss_survey.double}(x, y, ...)
 
@@ -26,20 +26,41 @@
 \method{vec_cast}{character.retroharmonize_labelled_spss_survey}(x, to, ...)
 }
 \description{
-These methods define how
-\code{retroharmonize_labelled_spss_survey} objects interact with
-base vectors and with each other in vctrs-based operations such as
+Internal \link[vctrs:vctrs-package]{vctrs::vctrs-package} methods defining how
+\code{retroharmonize_labelled_spss_survey} vectors interact with
+base vectors and with other labelled survey vectors during
 concatenation, binding, and coercion.
 }
 \details{
-They ensure that labelled survey vectors:
+Type compatibility between labelled survey vectors requires:
 \itemize{
-  \item combine safely with numeric vectors,
-  \item cast consistently to base types,
-  \item error on incompatible coercions.
+\item The presence of value labels in both vectors.
+\item Identical sets of labelled value codes.
+\item Identical sets of value labels.
+\item Identical associations between value codes and their labels,
+irrespective of their ordering.
+\item Compatible user-defined missing values (\code{na_values}).
+\item Compatible user-defined missing-value ranges (\code{na_range}).
 }
 
-These functions are part of the internal type system and are not
-intended to be called directly by users.
+Incompatible vectors raise a vctrs type error. Differences in
+value coding or labelling must be resolved through harmonisation
+before the vectors can be combined.
+
+When determining a common type for labelled survey vectors,
+the methods also retain source-specific historical attributes
+for subsequent documentation of the harmonisation process.
+
+Combining labelled survey vectors with base numeric vectors
+produces a base double type. Casting to a base type does not
+preserve survey-specific metadata.
+
+These methods are part of the internal type system and are
+not intended to be called directly by users.
+}
+\seealso{
+\code{\link[=labelled_spss_survey]{labelled_spss_survey()}},
+\code{\link[vctrs:vec_ptype2]{vctrs::vec_ptype2()}},
+\code{\link[vctrs:vec_cast]{vctrs::vec_cast()}}
 }
 \keyword{internal}

@@ -1,26 +1,63 @@
-#' vctrs type and casting methods for labelled survey vectors
+#' Type and casting methods for labelled survey vectors
 #'
-#' These methods define how
-#' \code{retroharmonize_labelled_spss_survey} objects interact with
-#' base vectors and with each other in vctrs-based operations such as
+#' @description
+#' Internal [vctrs::vctrs-package] methods defining how
+#' `retroharmonize_labelled_spss_survey` vectors interact with
+#' base vectors and with other labelled survey vectors during
 #' concatenation, binding, and coercion.
 #'
-#' They ensure that labelled survey vectors:
-#' \itemize{
-#'   \item combine safely with numeric vectors,
-#'   \item cast consistently to base types,
-#'   \item error on incompatible coercions.
-#' }
+#' @details
+#' Type compatibility between labelled survey vectors requires:
 #'
-#' These functions are part of the internal type system and are not
-#' intended to be called directly by users.
+#' - The presence of value labels in both vectors.
+#' - Identical sets of labelled value codes.
+#' - Identical sets of value labels.
+#' - Identical associations between value codes and their labels,
+#'   irrespective of their ordering.
+#' - Compatible user-defined missing values (`na_values`).
+#' - Compatible user-defined missing-value ranges (`na_range`).
+#'
+#' Incompatible vectors raise a vctrs type error. Differences in
+#' value coding or labelling must be resolved through harmonisation
+#' before the vectors can be combined.
+#'
+#' When determining a common type for labelled survey vectors,
+#' the methods also retain source-specific historical attributes
+#' for subsequent documentation of the harmonisation process.
+#'
+#' Combining labelled survey vectors with base numeric vectors
+#' produces a base double type. Casting to a base type does not
+#' preserve survey-specific metadata.
+#'
+#' These methods are part of the internal type system and are
+#' not intended to be called directly by users.
+#'
+#' @seealso
+#' [labelled_spss_survey()],
+#' [vctrs::vec_ptype2()],
+#' [vctrs::vec_cast()]
 #'
 #' @name labelled_spss_survey_vctrs
 #' @keywords internal
+#' @md
 NULL
 
 
+#' Cast a vector while preserving its names
+#'
+#' @description
+#' A wrapper around [vctrs::vec_cast()] that restores the names
+#' of the input vector after casting. Used internally to preserve
+#' value labels during type conversion.
+#'
+#' @param x A named vector to cast.
+#' @param to A vector specifying the target type.
+#' @param ... Additional arguments passed to [vctrs::vec_cast()].
+#'
+#' @return A vector of the target type with its original names.
 #' @keywords internal
+#' @noRd
+#' @md
 vec_cast_named <- function(x, to, ...) {
   # identical to haven:::vec_cast_named()
   stats::setNames(vctrs::vec_cast(x, to, ...), names(x))
