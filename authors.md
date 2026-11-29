@@ -11,15 +11,15 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/rOpenGov/retroharmonize/blob/0.2.8/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/rOpenGov/retroharmonize/blob/main/DESCRIPTION)
 
 Antal D (2026). *retroharmonize: Ex Post Survey Data Harmonization*. R
-package version 0.2.8, <https://retroharmonize.dataobservatory.eu/>.
+package version 0.2.8001, <https://retroharmonize.dataobservatory.eu/>.
 
     @Manual{,
       title = {retroharmonize: Ex Post Survey Data Harmonization},
       author = {Daniel Antal},
       year = {2026},
-      note = {R package version 0.2.8},
+      note = {R package version 0.2.8001},
       url = {https://retroharmonize.dataobservatory.eu/},
     }
