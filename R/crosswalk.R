@@ -353,10 +353,26 @@ crosswalk_table_create <- function(metadata) {
 
   assert_that(
     length(missing_columns) == 0,
-    msg = glue("The 'metadata' data frame has missing columns: {paste(missing_columns, collapse = ", "}")
+    msg = glue(
+      "The 'metadata' data frame has missing columns: {paste(missing_columns, collapse = ", "}"
+      )
   )
 
   fn_labels <- function(x) {
+    
+    # Prevent destructive conversion of character-coded values.
+    if (!is.na(x$labels) &&
+        is.character(unlist(x$labels))) {
+      stop(
+        paste0(
+          "Character value codes are not supported by ",
+          "crosswalk_table_create(): survey '", x$id,
+          "', variable '", x$var_name_orig, "'."
+        ),
+        call. = FALSE
+      )
+    }
+    
     if (is.na(x$labels)) {
       # The variable is not labelled
       label_length <- 1

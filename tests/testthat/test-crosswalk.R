@@ -187,3 +187,22 @@ test_that("crosswalk() returns a combined data frame", {
   expected_rows <- sum(vapply(obj$surveys, nrow, numeric(1)))
   expect_equal(nrow(out), expected_rows)
 })
+
+
+test_that("Character value codes are not silently converted to numeric", {
+  metadata <- tibble::tibble(
+    id = "survey_1",
+    filename = "survey_1.rds",
+    var_name_orig = "region",
+    class_orig = "character",
+    labels = list(c(
+      "Region A" = "01",
+      "Region B" = "001"
+    ))
+  )
+  
+  expect_error(
+    crosswalk_table_create(metadata),
+    regexp = "Character value codes"
+  )
+})
