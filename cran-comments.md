@@ -1,36 +1,41 @@
 ## Test environments
 
-Local:
-* Windows10 x86_64-w64-mingw32 (64-bit), R version 4.5.0, locally.
+- Local Windows 11, x86_64-w64-mingw32 (64-bit), R 4.6.1.
 
-r_hub:
-* various platforms, mac, Windows, Ubuntu, Fedora.
+- GitHub Actions: Windows, macOS and Ubuntu.
 
-0 errors ✔ | 0 warnings ✔ | 1 note
+## R CMD check results
 
-## Resubmission
+0 errors \| 0 warnings \| 0 notes
 
-Version 0.2.8 is a resubmission of 0.2.7. 
+## Release summary
 
-The package had previously been archived because dependency dataset
-was temporarily archived from CRAN:
+Version 0.2.9 is a maintenance and reliability release.
 
-- X-CRAN-Comment: Archived on 2026-01-30 as requires archived package
-'dataset'.
+The main improvements include:
 
-The dependency dataset has since returned to CRAN and all checks now pass.
+- More reliable crosswalk validation and execution.
 
-## Notes
-- Installed size is 5.7 MB. Subdirectories larger than 1 MB: 
-   doc 1.1 MB examples 1.9 MB
+- Improved survey import, subsetting, metadata extraction and codebook 
+  creation.
 
-The package contains small, permission-cleared subsets of real survey
-datasets used for examples, testing, and vignettes. These datasets are
-necessary to demonstrate realistic harmonization workflows, and had been 
-on CRAN for 6 years.
+- Improved handling of labelled vectors and user-defined missing values.
 
+- Removal of the `assertthat` and `glue` dependencies.
 
-- Automatically generated Rd usage lines for certain vctrs
-double-dispatch S3 methods results in long lines. This is due to
-standard vctrs method naming conventions and does not affect
-package functionality.
+- Replacement of deprecated tidyverse operations.
+
+- Modernized documentation and substantially expanded regression test 
+ coverage.
+
+No new package dependencies have been introduced.
+
+## Additional information
+
+The installed package size is approximately 5.4 MB, including 1.9 MB of 
+example datasets.
+
+The package contains small, permission-cleared subsets of 
+real survey datasets used in examples, tests and vignettes. 
+These datasets are necessary to demonstrate realistic survey harmonization 
+workflows and have been included in CRAN releases since 2020.
