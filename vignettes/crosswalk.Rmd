@@ -19,9 +19,9 @@ library(retroharmonize)
 library(dplyr)
 ```
 
-Let's read in the package's small examples, and create a metadata table from them. These steps were explained in the vignette [Working With Survey Metadata](https://retroharmonize.dataobservatory.eu/articles/metadata.html).
+Let's read the bundled example surveys and create a metadata table. These steps are explained in the vignette [Working With Survey Metadata](https://retroharmonize.dataobservatory.eu/articles/metadata.html).
 
-From a technical perspective, the aim of the survey harmonization is to create a single, tidy, joined table in the form of a data frame that contains a row identifier, which is truly unique across all observations and the concatenated and harmonized variables.
+The technical goal of survey harmonization is to create a single, tidy data frame containing unique observation identifiers and consistently named, coded and labelled variables.
 
 ```{r surveyfiles}
 examples_dir <- system.file("examples", package = "retroharmonize")
@@ -36,34 +36,45 @@ survey_paths <- file.path(examples_dir, survey_files)
 ```{r examplemetadata}
 example_metadata <- metadata_create(survey_paths = survey_paths)
 ```
+
 ## Crosswalk Table
 
-A schema crosswalk, or a crosswalk table is a table that shows equivalent elements (or "fields") in more than one survey. In this example, we will create a crosswalk table of a subset of the tree example surveys. We will use three variables: the unique row identifier, the Trust in the European Parliament concept, and the country code.
+A schema crosswalk, or crosswalk table, describes equivalent elements (or fields) across surveys. In this example, we create a crosswalk table for three variables: the unique observation identifier, trust in the European Parliament, and the country code.
 
-By filtering out the other variables, we have the basic information in our metadata table.
+We begin by selecting the relevant variables from our metadata table. By filtering out the other variables, we have the basic information in our metadata table.
 
 ```{r subsetmetadata}
 subset_example_metadata <- example_metadata %>%
-  filter(grepl("^unique_identifier_in|trust|country_code", var_label_orig)) %>%
-  filter(grepl(
-    "^unique_identifier_in|european_parliament|country_code",
-    var_label_orig
-  )) %>%
-  filter(var_name_orig != "uniqid")
+  filter(
+    grepl(
+      "^unique_identifier_in|trust|country_code",
+      var_label_orig
+    )
+  ) %>%
+  filter(
+    grepl(
+      "^unique_identifier_in|european_parliament|country_code",
+      var_label_orig
+    )
+  ) %>%
+  filter(var_name_orig != "uniqid_orig")
 
 subset_example_metadata
 ```
 
 ### Create a crosswalk table
 
-You can easily create a crosswalk table with `crosswalk_table_create()`. Crosswalk tables are validated with `is.crosswalk()`. You can create or modify your own crosswalk table in any spreadsheet program. The mandatory elements of a crosswalk table are 
+You can create a crosswalk table with `crosswalk_table_create()` and validate it with `is.crosswalk_table()`. Crosswalk tables can also be created or edited in spreadsheet applications. The mandatory columns are:
 
-* `id`: a unique identifier for a survey
-* `filename`: the original source data file
-* `var_name_orig`: the original variable name at source
-* `var_name_target`: the original variable name after using the crosswalk, by default, it equal to     `var_name_orig`.  
+- `id`: unique survey identifier;
 
-All other columns are optional because they are needed for specific tasks, namely to change the numeric coding and labelling of valid and special survey response values, or to harmonize the eventual R type representation of the data.
+- `filename`: original source filename;
+
+- `var_name_orig`: original variable name;
+
+- `var_name_target`: target variable name, initially identical to `var_name_orig`.
+
+Optional columns specify how value codes, value labels, missing values and R data types should be harmonized.
 
 ```{r ct1}
 ct <- crosswalk_table_create(subset_example_metadata)
@@ -72,7 +83,7 @@ ct
 
 ### Variable name harmonization
 
-The harmonization of the variable names requires a single, unambiguous name for the variables that represent the same concept: 
+Variable name harmonization assigns a single, unambiguous name to variables representing the same concept.
 
 ```{r varnames}
 ct %>%
@@ -86,12 +97,11 @@ ct %>%
 
 ### Value numeric code and label harmonization
 
-For code and label harmonization, the crosswalk table should optionally contain instructions on harmonizing the numeric value codes and value labels. 
+For value harmonization, the crosswalk table contains instructions for recoding and relabelling survey responses.
 
-* The `crosswalk_table_create()` will create identical source and target columns for labeling (and type setting.) 
-* You can save this table into `.csv` or `.xls` and edit it in a spreadsheet application if you want. If you do not change the default values (`source`=`target`) then the harmonization in those aspects will not take place. 
+By default, `crosswalk_table_create()` assigns identical source and target values. You can export the table to a spreadsheet and modify the target columns. Unchanged target values retain their original coding.
 
-In this example, for full reproducability, we do not work in a spreadsheet program like Excel or Numbers or OpenOffice but we create programatically an unambiguous coding. To be on the safe side, the special missing value is placed far away from the normal values. 
+To ensure reproducibility, we define the target coding programmatically. Special missing-value codes are placed outside the range of valid responses.
 
 ```{r vallabels}
 ct %>%
@@ -111,7 +121,8 @@ ct %>%
     "val_label_orig", "val_label_target"
   ))))
 ```
-And now let's turn our attention to the special (missing) cases. Sometimes there may be other special cases in the code range, but the most likely suspects are values that represent some form of missing answers to a question or a missing questionnaire item selection.
+
+Special values require particular attention. They often represent missing responses, declined answers or questionnaire items that were not administered.
 
 ```{r nalabels}
 ct %>%
@@ -132,7 +143,7 @@ ct %>%
 
 ### A reproducible recoding and relabelling
 
-Let's put the entire process into a tidyverse pipeline with [dplyr](https://dplyr.tidyverse.org/):
+We can combine these transformations into a single pipeline using [dplyr](https://dplyr.tidyverse.org/):
 
 ```{r crosswalktarget}
 example_crosswalk_table <- ct %>%
@@ -163,27 +174,31 @@ example_crosswalk_table <- ct %>%
 example_crosswalk_table
 ```
 
-Needless to say that you do not need to work with *dplyr*. 
+Using *dplyr* is optional. The crosswalk table can also be edited manually or generated using other tools.
 
 Reading the crosswalk table is very simple, for example, the last two (15-16) rows read like this:
 
-* In `ZA6863.rds` rename the variable storing questionnaire item `qa14_1` to `trust_ep` (`Trust in European Parliament`).  
-* Recode the numeric values from `2` to `0` and label them as `distrust`.
-* Recode the special values from `3` to `99999` and label them as `declined`.
+- In `ZA6863.rds` rename the variable storing questionnaire item `qa14_1` to `trust_ep` (`Trust in European Parliament`).\
+- Recode the numeric values from `2` to `0` and label them as `distrust`.
+- Recode the special values from `3` to `99999` and label them as `declined`.
 
 ### Subsetting
 
-From a technical perspective, the aim of the survey harmonization is to create a single, tidy, joined table. For making joining possible (and to reduce memory use), a first processing step is to remove irrelevant variables that will not be harmonized. 
+Removing variables that will not be harmonized simplifies subsequent processing and reduces memory use.
 
-There are several ways how the subsetting can be made.  With smaller tasks all the surveys can be stored in memory and the subsequent processing made fast in memory. With many surveys, we provide a slower but memory-saving way of importing and subsetting consecutive surveys from files. 
+Smaller collections of surveys can be processed entirely in memory. Larger collections can be imported and subsetted sequentially, reducing memory requirements.
 
-Recall from  the vignette [Working With Survey Metadata](https://retroharmonize.dataobservatory.eu/articles/metadata.html) that you can read files into a list of surveys: 
+From a technical perspective, the aim of the survey harmonization is to create a single, tidy, joined table. For making joining possible (and to reduce memory use), a first processing step is to remove irrelevant variables that will not be harmonized.
+
+There are several ways how the subsetting can be made. With smaller tasks all the surveys can be stored in memory and the subsequent processing made fast in memory. With many surveys, we provide a slower but memory-saving way of importing and subsetting consecutive surveys from files.
+
+Recall from the vignette [Working With Survey Metadata](https://retroharmonize.dataobservatory.eu/articles/metadata.html) that you can read files into a list of surveys:
 
 ```{r readtomemory}
 example_surveys <- read_surveys(survey_paths, .f = "read_rds")
 ```
 
-Now let's focus of our attention to a small subset of the variables.
+We now retain only the variables relevant to our harmonization task.
 
 ```{r subsetsave1}
 subset_survey_list_1 <- subset_surveys(
@@ -193,11 +208,11 @@ subset_survey_list_1 <- subset_surveys(
 )
 ```
 
-We still have the three surveys in a list: 
+We still have the three surveys in a list:
 
 ```{r subsetsave11}
 vapply(subset_survey_list_1, function(x) attr(x, "id"), character(1))
-``` 
+```
 
 The top few rows of the first subsetted survey to see if the subsetting took place:
 
@@ -205,17 +220,17 @@ The top few rows of the first subsetted survey to see if the subsetting took pla
 head(subset_survey_list_1[[1]])
 ```
 
-While `qa10_1` and `qa14_1` refer to trust in the European Parliament, they cannot be joined because they have dissimilar names. These names are not too easy to remember, either. 
+Although `qa10_1` and `qa14_1` represent trust in the European Parliament, their different names prevent straightforward concatenation.
 
 ```{r subsetsave14}
 lapply(subset_survey_list_1, names)
 ```
 
-The next step is to harmonize the names of those variables that represent the same concept, in this case, *Trust in the European Parliament*.  The next steps, i.e. the harmonization of the numerical codes of answers and their labels will be discussed in the [Harmonize Value Labels](https://retroharmonize.dataobservatory.eu/articles/harmonize_labels.html) vignette.
+The next step is to harmonize the names of those variables that represent the same concept, in this case, *Trust in the European Parliament*. The next steps, i.e. the harmonization of the numerical codes of answers and their labels will be discussed in the [Harmonize Value Labels](https://retroharmonize.dataobservatory.eu/articles/harmonize_labels.html) vignette.
 
 ## Variable Name Harmonization
 
-It is very practical to do the subsetting and the variable name harmonization in one step.  The `subset_save_surveys()` function will do this optionally, and a wrapper function `harmonize_surveys()` will validate that all metadata (i.e. the original, source variable names and the new, target variable names) are present. 
+It is very practical to do the subsetting and the variable name harmonization in one step. The `subset_save_surveys()` function will do this optionally, and a wrapper function `harmonize_surveys()` will validate that all metadata (i.e. the original, source variable names and the new, target variable names) are present.
 
 ```{r subsetsave21}
 subset_survey_list_2 <- subset_surveys(
@@ -225,11 +240,11 @@ subset_survey_list_2 <- subset_surveys(
 )
 ```
 
-We have again the three surveys in a list: 
+We have again the three surveys in a list:
 
 ```{r subsetsave22}
 vapply(subset_survey_list_2, function(x) attr(x, "id"), character(1))
-``` 
+```
 
 The top few rows of the first subsetted survey now show that we have new, harmonized names.
 
@@ -237,18 +252,17 @@ The top few rows of the first subsetted survey now show that we have new, harmon
 head(subset_survey_list_2[[1]])
 ```
 
-Our variable names are harmonized:  
+Our variable names are harmonized:
 
 ```{r subsetsave24}
 lapply(subset_survey_list_2, names)
 ```
 
-While this example easily fits in the memory, when working with several dozens of SPSS files, it is better to sequentially import the surveys from file, and save the output to files. By default, the parameters `import_path` and `export_path` are set to `NULL`. If you enter a valid path to a directory, the function will look for the files specified in the `crosswalk_table$filename` on this path.
+Although these examples fit easily into memory, larger survey collections may benefit from sequential file processing. The `import_path` argument specifies the source directory, and `export_path` specifies the destination directory.
 
-* If you do not specify the `export_path`, a list of surveys will be returned.
-* If you specify the `export_path`, a vector of the saved file names (with full path) will be returned.
+Without an export path, `subset_surveys()` returns a list of surveys. With an export path, it saves the subsetted surveys and returns their filenames.
 
-The `subset_surveys()` is a versatile function that fits with several workflows. It works in memory or with larger tasks, with sequentially read survey files; it for simple tasks it can use a simple vector for names to keep, or it can use an entire crosswalk table. You can read more about it with `?subset_surveys`.
+Subsetting can use either a vector of variable names or a crosswalk table. See `?subset_surveys` for further details.
 
 ```{r subsetsave}
 subset_surveys(
@@ -269,10 +283,10 @@ readRDS(file.path(tempdir(), "ZA5913_trust_ep.rds")) %>%
 
 ## Further Steps
 
-Having a subsetted list of surveys with harmonized variable names is usually not yet an output that is ready for statistical analysis.  In the next step, the numerical codes, the variable labels need to be made consistent, with a special attention given to special values, particularly to missing values.
+Surveys with harmonized variable names are not necessarily ready for statistical analysis. Value codes, value labels and missing-value definitions must also be made consistent.
 
-At last, if the statistical analysis will take place in R, a conversion to basic R classes is necessary to rely on the vast arsenal of R’s statistical packages. This means that the survey data must be brought to a consistent numeric or a consistent factor format (and in some cases, for visualization, to a character format).
+The `labelled_spss_survey` class preserves coding metadata throughout harmonization. Its conversion methods, `as_numeric()`, `as_factor()` and `as_character()`, take this metadata into account.
 
-We created a special s3 class (see `?labelled_spss_survey`), which retains the metadata about coding and special values, and created three methods that take into consideration the retained metadata. For example, if 999 is the code for declined answers, then the base are `as.numeric()` will coerce observations (survey responses) with a value `999` to a numerical value of `999`, but the `as_numeric()` method will give a `NA_real_` representation to this observation.  Averaging numerical, coded values will give a logically wrong result with the basic as.numeric, but a correct with the `as_numeric()` method.
+For example, if `999` represents a declined answer, base R's `as.numeric()` retains the numeric value `999`, whereas `as_numeric()` converts it to `NA_real_`. Ignoring this distinction can produce misleading statistical results.
 
-The crosswalk table is a map for value code and label harmonization, and for type conversion, too.  This is the topic of the [Harmonize Value Labels](https://retroharmonize.dataobservatory.eu/articles/harmonize_labels.html) vignette.
+Crosswalk tables provide a reproducible specification for value harmonization and type conversion, as demonstrated in [Harmonize Value Labels](https://retroharmonize.dataobservatory.eu/articles/harmonize_labels.html) vignette.
