@@ -35,6 +35,14 @@
   missing survey files and malformed harmonization mappings.
 * Added comprehensive unit tests for internal validation
   functions and survey identifier retrieval.
+* Refactored `subset_surveys()` and its internal helpers.
+* Fixed incorrect survey selection when crosswalk rows
+  differ from the ordering of supplied surveys.
+* Restored file-based subsetting without a crosswalk table.
+* Fixed default variable selection and custom observation
+  identifier handling.
+* Improved preservation of survey metadata and consistency
+  of exported filenames.
 
 Added regression tests for all six improvements. Public
 function signatures remain unchanged, and no new package
