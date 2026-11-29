@@ -6,6 +6,8 @@
   `labelled_spss_survey` vectors.
 * Crosswalk execution now uses exact value-label matching
   instead of regular expressions.
+* Crosswalk execution now rejects ambiguous source value
+  labels associated with multiple original codes.
 * Added source code–label validation and improved error
   diagnostics in `crosswalk_surveys()`.
 * Replaced implicit joins with explicit row binding in

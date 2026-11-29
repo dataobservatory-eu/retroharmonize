@@ -200,7 +200,7 @@ test_that("Character value codes are not silently converted to numeric", {
       "Region B" = "001"
     ))
   )
-  
+
   expect_error(
     crosswalk_table_create(metadata),
     regexp = "Character value codes"
@@ -215,7 +215,7 @@ test_that("Ambiguous source value labels are rejected", {
     id = "survey_1",
     name_orig = "q1"
   )
-  
+
   s <- survey_df(
     x = tibble::tibble(
       rowid = paste0("survey_1_", seq_along(x)),
@@ -224,7 +224,7 @@ test_that("Ambiguous source value labels are rejected", {
     identifier = "survey_1",
     filename = "survey_1.rds"
   )
-  
+
   cw <- tibble::tibble(
     id = "survey_1",
     filename = "survey_1.rds",
@@ -235,7 +235,7 @@ test_that("Ambiguous source value labels are rejected", {
     val_label_target = c("Trust", "Distrust"),
     val_numeric_target = c(10, 20)
   )
-  
+
   expect_error(
     crosswalk_surveys(
       crosswalk_table = cw,
@@ -243,4 +243,42 @@ test_that("Ambiguous source value labels are rejected", {
     ),
     regexp = "Ambiguous source value labels"
   )
+})
+
+
+test_that("Surveys missing from the crosswalk are reported", {
+  s1 <- survey_df(
+    x = tibble::tibble(
+      rowid = c("1", "2"),
+      q1 = c(10, 20)
+    ),
+    identifier = "survey_1",
+    filename = "survey_1.rds"
+  )
+
+  s2 <- survey_df(
+    x = tibble::tibble(
+      rowid = c("3", "4"),
+      q1 = c(30, 40)
+    ),
+    identifier = "survey_2",
+    filename = "survey_2.rds"
+  )
+
+  cw <- tibble::tibble(
+    id = "survey_1",
+    filename = "survey_1.rds",
+    var_name_orig = "q1",
+    var_name_target = "q1"
+  )
+
+  expect_warning(
+    result <- crosswalk_surveys(
+      crosswalk_table = cw,
+      survey_list = list(s1, s2)
+    ),
+    regexp = "survey_2"
+  )
+
+  expect_length(result, 1L)
 })

@@ -89,13 +89,27 @@ crosswalk_surveys <- function(crosswalk_table,
   )
 
   keep <- survey_ids %in% unique(crosswalk_table$id)
-  survey_list <- survey_list[keep]
 
-  if (length(survey_list) == 0) {
-    stop("No surveys match IDs found in the crosswalk table.",
+  if (!any(keep)) {
+    stop(
+      "No surveys match IDs found in the crosswalk table.",
       call. = FALSE
     )
   }
+
+  if (any(!keep)) {
+    warning(
+      paste0(
+        "Surveys excluded because they are not referenced ",
+        "in the crosswalk table: ",
+        paste(unique(survey_ids[!keep]), collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+
+  survey_list <- survey_list[keep]
+
 
   # ------------------------------------------------------------------
   # 2. Harmonize variable names (structural harmonization)
@@ -138,18 +152,18 @@ crosswalk_surveys <- function(crosswalk_table,
       } else {
         local_na_values <- na_values
       }
-      
+
       # Validate source coding before applying exact label mappings.
       harmonize_one <- function(x) {
         source_labels <- labelled::val_labels(x)
         source_names <- names(source_labels)
-        
+
         # Reject ambiguous source labels used in the crosswalk.
         ambiguous_labels <- intersect(
           source_names[duplicated(source_names)],
           mapping$val_label_orig
         )
-        
+
         if (length(ambiguous_labels) > 0L) {
           stop(
             paste0(
@@ -160,13 +174,13 @@ crosswalk_surveys <- function(crosswalk_table,
             call. = FALSE
           )
         }
-        
+
         # Validate original code-label associations.
         if ("val_numeric_orig" %in% names(mapping)) {
           actual_codes <- unname(
             source_labels[mapping$val_label_orig]
           )
-          
+
           contradictory <- which(
             !is.na(mapping$val_numeric_orig) &
               (
@@ -174,7 +188,7 @@ crosswalk_surveys <- function(crosswalk_table,
                   actual_codes != mapping$val_numeric_orig
               )
           )
-          
+
           if (length(contradictory) > 0L) {
             stop(
               paste0(
@@ -189,7 +203,7 @@ crosswalk_surveys <- function(crosswalk_table,
             )
           }
         }
-        
+
         harmonize_values_internal(
           x = x,
           harmonize_labels = list(
@@ -322,7 +336,7 @@ is.crosswalk_table <- function(ctable) {
     "val_numeric_target",
     "val_label_target"
   )
-  
+
   if (all(mapping_columns %in% names(ctable))) {
     contradictions <- ctable %>%
       dplyr::filter(!is.na(val_numeric_orig)) %>%
@@ -343,7 +357,7 @@ is.crosswalk_table <- function(ctable) {
       dplyr::tally() %>%
       dplyr::filter(n > 1L) %>%
       dplyr::ungroup()
-    
+
     if (nrow(contradictions) > 0L) {
       stop(
         paste0(
@@ -361,7 +375,7 @@ is.crosswalk_table <- function(ctable) {
       )
     }
   }
-  
+
   # Validate uniqueness of target variable names within each survey.
   duplicates <- ctable %>%
     dplyr::select(all_of(c("id", "var_name_orig", "var_name_target"))) %>%
@@ -422,14 +436,13 @@ crosswalk_table_create <- function(metadata) {
     length(missing_columns) == 0,
     msg = glue(
       "The 'metadata' data frame has missing columns: {paste(missing_columns, collapse = ", "}"
-      )
+    )
   )
 
   fn_labels <- function(x) {
-    
     # Prevent destructive conversion of character-coded values.
     if (!is.na(x$labels) &&
-        is.character(unlist(x$labels))) {
+      is.character(unlist(x$labels))) {
       stop(
         paste0(
           "Character value codes are not supported by ",
@@ -439,7 +452,7 @@ crosswalk_table_create <- function(metadata) {
         call. = FALSE
       )
     }
-    
+
     if (is.na(x$labels)) {
       # The variable is not labelled
       label_length <- 1

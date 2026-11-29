@@ -8,7 +8,7 @@ test_that("Contradictory value mappings are rejected", {
     val_numeric_target = c(0, 1),
     val_label_target = c("Distrust", "Trust")
   )
-  
+
   expect_error(
     is.crosswalk_table(cw),
     regexp = "Contradictory value mappings"
@@ -25,7 +25,7 @@ test_that("Many-to-one value mappings are permitted", {
     val_numeric_target = c(1, 1),
     val_label_target = c("Trust", "Trust")
   )
-  
+
   expect_true(is.crosswalk_table(cw))
 })
 
@@ -39,6 +39,6 @@ test_that("Identical repeated value mappings are permitted", {
     val_numeric_target = c(1, 1),
     val_label_target = c("Trust", "Trust")
   )
-  
+
   expect_true(is.crosswalk_table(cw))
 })
