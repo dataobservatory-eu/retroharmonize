@@ -195,7 +195,7 @@ vec_ptype2.retroharmonize_labelled_spss_survey.retroharmonize_labelled_spss_surv
       )
     )
   }
-  
+
   # Verify that each value code has the same label.
   if (!identical(
     names(x_labels)[order(x_labels)],
@@ -329,7 +329,7 @@ vec_cast.retroharmonize_labelled_spss_survey.retroharmonize_labelled_spss_survey
 
   name_orig <- paste(vec_c(x_orig_name, to_orig_name), collapse = ", ")
 
-  
+
   x_na_values <- attr(x, "na_values")
   to_na_values <- attr(to, "na_values")
 

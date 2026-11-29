@@ -17,88 +17,60 @@ harmonize_values(
 )
 }
 \arguments{
-\item{x}{A labelled vector, typically of class
-`"haven_labelled"` or `"haven_labelled_spss"`.}
+\item{x}{A labelled survey vector.}
 
 \item{harmonize_label}{Optional harmonized variable label.
 Defaults to the original variable label.}
 
-\item{harmonize_labels}{A list describing harmonization rules.
-  Must contain the elements:
-
-  - `from`
-  - `to`
-  - `numeric_values`}
+\item{harmonize_labels}{A list or data frame containing
+\code{from}, \code{to}, and \code{numeric_values}.}
 
 \item{na_values}{Named numeric vector defining harmonized
-missing value codes.}
+user-defined missing values.}
 
-\item{na_range}{Optional SPSS-style missing value range.
-Usually left `NULL`.}
+\item{na_range}{Reserved for compatibility with the original
+interface. The source vector's missing-value range is retained.}
 
-\item{id}{Survey identifier.
-Defaults to `"survey_id"`.}
+\item{id}{Survey identifier. If \code{NULL}, inherit the identifier
+from \code{x}, when available.}
 
-\item{name_orig}{Optional original variable name.
-Defaults to the object name supplied to `x`.}
+\item{name_orig}{Reserved for compatibility with the original
+interface. The original object name is derived from \code{x}.}
 
-\item{remove}{Optional regex pattern removed from original labels
-before harmonization.}
+\item{remove}{Optional regular expression identifying characters
+to remove before matching.}
 
-\item{perl}{Logical. Use Perl-compatible regular expressions?
-Defaults to `FALSE`.}
+\item{perl}{Logical. Use Perl-compatible regular expressions
+during preliminary label matching.}
 }
 \value{
-A harmonized `haven_labelled_spss` vector.
-
-The returned vector preserves:
-
-- harmonized value labels;
-- harmonized numeric coding;
-- SPSS missing value metadata;
-- original coding metadata;
-- survey provenance metadata.
+A \code{retroharmonize_labelled_spss_survey} vector containing
+harmonized values, labels, missing value definitions, and
+source-specific coding metadata.
 }
 \description{
-`harmonize_values()` converts heterogeneous labelled survey vectors
-into a harmonized representation suitable for cross-survey integration.
-
-The function:
-
-- harmonizes value labels using regex-based matching;
-- assigns harmonized numeric codes;
-- preserves original coding metadata;
-- standardizes user-defined missing values;
-- preserves SPSS-style labelled metadata;
-- and records provenance attributes.
+Convert heterogeneous labelled survey vectors into a harmonized
+representation with standardized value labels, numeric codes,
+and missing value definitions.
 }
 \details{
-Create a harmonized labelled vector with standardized value labels,
-numeric coding, and missing value definitions.
+The harmonization rules supplied through \code{harmonize_labels}
+must contain three elements:
+\itemize{
+\item \code{from}: regular expressions matching original value labels.
+\item \code{to}: harmonized value labels.
+\item \code{numeric_values}: harmonized numeric codes.
+}
 
+Matching is case-insensitive. Periods and parentheses are
+removed before matching.
 
-Harmonization is performed using a harmonization table supplied via
-`harmonize_labels`.
-
-The harmonization table must contain:
-
-- `from`: regex patterns matching original labels;
-- `to`: harmonized labels;
-- `numeric_values`: harmonized numeric codes.
-
-Original labels and numeric codes are preserved in attributes
-attached to the returned vector.
-
-If no harmonization table is supplied, the function still attempts
-to normalize common missing value labels such as:
-
-- `"inap"`
-- `"declined"`
-- `"do_not_know"`
+For exact value-label mappings defined in a crosswalk table,
+use \code{\link[=crosswalk_surveys]{crosswalk_surveys()}}.
 }
 \examples{
 var1 <- labelled::labelled_spss(
-  x = c(1, 0, 1, 1, 0, 8, 9),
+  x = c(1, 0, 1, 8, 9),
   labels = c(
     "TRUST" = 1,
     "NOT TRUST" = 0,
@@ -111,35 +83,16 @@ var1 <- labelled::labelled_spss(
 harmonize_values(
   var1,
   harmonize_labels = list(
-    from = c(
-      "^tend\\\\sto|^trust",
-      "^tend\\\\snot|not\\\\strust",
-      "^dk|^don",
-      "^inap"
-    ),
-    to = c(
-      "trust",
-      "not_trust",
-      "do_not_know",
-      "inap"
-    ),
-    numeric_values = c(
-      1,
-      0,
-      99997,
-      99999
-    )
+    from = c("^trust", "^not", "^don", "^inap"),
+    to = c("trust", "not_trust", "do_not_know", "inap"),
+    numeric_values = c(1, 0, 99997, 99999)
   ),
-  na_values = c(
-    "do_not_know" = 99997,
-    "inap" = 99999
-  ),
-  id = "survey_id"
+  na_values = c("do_not_know" = 99997, "inap" = 99999)
 )
 
 }
 \seealso{
-[harmonize_var_names()]
+\code{\link[=crosswalk_surveys]{crosswalk_surveys()}}, \code{\link[=harmonize_var_names]{harmonize_var_names()}}
 
 Other harmonization functions:
 \code{\link[=collect_val_labels]{collect_val_labels()}},

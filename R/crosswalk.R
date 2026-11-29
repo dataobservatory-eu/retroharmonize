@@ -140,14 +140,17 @@ crosswalk_surveys <- function(crosswalk_table,
       }
 
       harmonize_one <- function(x) {
-        harmonize_values(
+        # Harmonize values using exact label matching rather 
+        # than regular expressions.
+        harmonize_values_internal(
           x = x,
           harmonize_labels = list(
-            from = paste0("^", mapping$val_label_orig, "$"),
+            from = mapping$val_label_orig,
             to = mapping$val_label_target,
             numeric_values = mapping$val_numeric_target
           ),
-          na_values = local_na_values
+          na_values = local_na_values,
+          fixed = TRUE
         )
       }
 

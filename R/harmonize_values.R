@@ -1,88 +1,52 @@
 #' Harmonize values and labels of labelled vectors
 #'
-#' Create a harmonized labelled vector with standardized value labels,
-#' numeric coding, and missing value definitions.
-#'
 #' @description
-#' `harmonize_values()` converts heterogeneous labelled survey vectors
-#' into a harmonized representation suitable for cross-survey integration.
-#'
-#' The function:
-#'
-#' - harmonizes value labels using regex-based matching;
-#' - assigns harmonized numeric codes;
-#' - preserves original coding metadata;
-#' - standardizes user-defined missing values;
-#' - preserves SPSS-style labelled metadata;
-#' - and records provenance attributes.
+#' Convert heterogeneous labelled survey vectors into a harmonized
+#' representation with standardized value labels, numeric codes,
+#' and missing value definitions.
 #'
 #' @details
-#' Harmonization is performed using a harmonization table supplied via
-#' `harmonize_labels`.
+#' The harmonization rules supplied through `harmonize_labels`
+#' must contain three elements:
 #'
-#' The harmonization table must contain:
-#'
-#' - `from`: regex patterns matching original labels;
-#' - `to`: harmonized labels;
+#' - `from`: regular expressions matching original value labels.
+#' - `to`: harmonized value labels.
 #' - `numeric_values`: harmonized numeric codes.
 #'
-#' Original labels and numeric codes are preserved in attributes
-#' attached to the returned vector.
+#' Matching is case-insensitive. Periods and parentheses are
+#' removed before matching.
 #'
-#' If no harmonization table is supplied, the function still attempts
-#' to normalize common missing value labels such as:
+#' For exact value-label mappings defined in a crosswalk table,
+#' use [crosswalk_surveys()].
 #'
-#' - `"inap"`
-#' - `"declined"`
-#' - `"do_not_know"`
-#'
-#' @param x A labelled vector, typically of class
-#'   `"haven_labelled"` or `"haven_labelled_spss"`.
-#'
+#' @param x A labelled survey vector.
 #' @param harmonize_label Optional harmonized variable label.
 #'   Defaults to the original variable label.
-#'
-#' @param harmonize_labels A list describing harmonization rules.
-#'   Must contain the elements:
-#'
-#'   - `from`
-#'   - `to`
-#'   - `numeric_values`
-#'
+#' @param harmonize_labels A list or data frame containing
+#'   `from`, `to`, and `numeric_values`.
 #' @param na_values Named numeric vector defining harmonized
-#'   missing value codes.
+#'   user-defined missing values.
+#' @param na_range Reserved for compatibility with the original
+#'   interface. The source vector's missing-value range is retained.
+#' @param id Survey identifier. If `NULL`, inherit the identifier
+#'   from `x`, when available.
+#' @param name_orig Reserved for compatibility with the original
+#'   interface. The original object name is derived from `x`.
+#' @param remove Optional regular expression identifying characters
+#'   to remove before matching.
+#' @param perl Logical. Use Perl-compatible regular expressions
+#'   during preliminary label matching.
 #'
-#' @param na_range Optional SPSS-style missing value range.
-#'   Usually left `NULL`.
+#' @return A `retroharmonize_labelled_spss_survey` vector containing
+#'   harmonized values, labels, missing value definitions, and
+#'   source-specific coding metadata.
 #'
-#' @param id Survey identifier.
-#'   Defaults to `"survey_id"`.
-#'
-#' @param name_orig Optional original variable name.
-#'   Defaults to the object name supplied to `x`.
-#'
-#' @param remove Optional regex pattern removed from original labels
-#'   before harmonization.
-#'
-#' @param perl Logical. Use Perl-compatible regular expressions?
-#'   Defaults to `FALSE`.
-#'
-#' @return
-#' A harmonized `haven_labelled_spss` vector.
-#'
-#' The returned vector preserves:
-#'
-#' - harmonized value labels;
-#' - harmonized numeric coding;
-#' - SPSS missing value metadata;
-#' - original coding metadata;
-#' - survey provenance metadata.
-#'
+#' @seealso [crosswalk_surveys()], [harmonize_var_names()]
 #' @family harmonization functions
 #'
 #' @examples
 #' var1 <- labelled::labelled_spss(
-#'   x = c(1, 0, 1, 1, 0, 8, 9),
+#'   x = c(1, 0, 1, 8, 9),
 #'   labels = c(
 #'     "TRUST" = 1,
 #'     "NOT TRUST" = 0,
@@ -95,34 +59,12 @@
 #' harmonize_values(
 #'   var1,
 #'   harmonize_labels = list(
-#'     from = c(
-#'       "^tend\\sto|^trust",
-#'       "^tend\\snot|not\\strust",
-#'       "^dk|^don",
-#'       "^inap"
-#'     ),
-#'     to = c(
-#'       "trust",
-#'       "not_trust",
-#'       "do_not_know",
-#'       "inap"
-#'     ),
-#'     numeric_values = c(
-#'       1,
-#'       0,
-#'       99997,
-#'       99999
-#'     )
+#'     from = c("^trust", "^not", "^don", "^inap"),
+#'     to = c("trust", "not_trust", "do_not_know", "inap"),
+#'     numeric_values = c(1, 0, 99997, 99999)
 #'   ),
-#'   na_values = c(
-#'     "do_not_know" = 99997,
-#'     "inap" = 99999
-#'   ),
-#'   id = "survey_id"
+#'   na_values = c("do_not_know" = 99997, "inap" = 99999)
 #' )
-#'
-#' @seealso
-#' [harmonize_var_names()]
 #'
 #' @importFrom assertthat assert_that
 #' @importFrom dplyr arrange distinct distinct_all filter if_else
@@ -133,9 +75,8 @@
 #' @importFrom rlang .data set_names
 #' @importFrom tibble as_tibble tibble
 #' @importFrom tidyselect all_of
-#'
+#' @md
 #' @export
-
 harmonize_values <- function(
   x,
   harmonize_label = NULL,
@@ -151,36 +92,98 @@ harmonize_values <- function(
   remove = NULL,
   perl = FALSE
 ) {
+  harmonize_values_internal(
+    x = x,
+    harmonize_label = harmonize_label,
+    harmonize_labels = harmonize_labels,
+    na_values = na_values,
+    na_range = na_range,
+    id = id,
+    name_orig = name_orig,
+    remove = remove,
+    perl = perl,
+    fixed = FALSE,
+    original_x_name = deparse(substitute(x))
+  )
+}
+
+
+#' Internal implementation of value harmonization
+#'
+#' @description
+#' Shared implementation of regex-based value harmonization and
+#' exact value-label matching for crosswalk execution.
+#'
+#' @inheritParams harmonize_values
+#' @param fixed Logical. If `TRUE`, match complete value labels
+#'   exactly, preserving case and punctuation. If `FALSE`, use
+#'   historical regular-expression matching and normalization.
+#' @param original_x_name Character representation of the original
+#'   input expression, used for provenance metadata.
+#'
+#' @return A harmonized labelled survey vector.
+#' @keywords internal
+#' @noRd
+harmonize_values_internal <- function(
+  x,
+  harmonize_label = NULL,
+  harmonize_labels = NULL,
+  na_values = c(
+    "do_not_know" = 99997,
+    "declined" = 99998,
+    "inap" = 99999
+  ),
+  na_range = NULL,
+  id = "survey_id",
+  name_orig = NULL,
+  remove = NULL,
+  perl = FALSE,
+  fixed = FALSE,
+  original_x_name = deparse(substitute(x))
+) {
   if (is.null(na_values)) input_na_values <- NULL
 
   if (is.null(na_values)[1] | is.na(na_values)[1]) {
     if ("na_values" %in% names(harmonize_labels)) {
       input_na_values <- na_values
-      harmonize_labels <- harmonize_labels[c("from", "to", "numeric_values")]
+      harmonize_labels <- harmonize_labels[
+        c("from", "to", "numeric_values")
+      ]
     }
   } else {
-    # what if there are no na_values given?
     input_na_values <- na_values
-    harmonize_labels <- harmonize_labels[c("from", "to", "numeric_values")]
+    harmonize_labels <- harmonize_labels[
+      c("from", "to", "numeric_values")
+    ]
   }
 
   validate_label_list <- function(label_list) {
     assert_that(
       all(c("from", "to", "numeric_values") %in% names(label_list)),
-      msg = "The harmonize_labels list must have 'from', 'to', and 'numeric_values' vectors."
+      msg = paste0(
+        "The harmonize_labels list must have ",
+        "'from', 'to', and 'numeric_values' vectors."
+      )
     )
 
-    ll_lengths <- vapply(label_list[c("from", "to", "numeric_values")], length, numeric(1))
+    ll_lengths <- vapply(
+      label_list[c("from", "to", "numeric_values")],
+      length,
+      numeric(1)
+    )
 
     assert_that(
       length(unique(ll_lengths)) == 1,
       msg = paste0(
-        "The 'from', 'to', and 'numeric_values' vectors must be of equal length, currently it is: ",
-        as.character(paste(ll_lengths, collapse = ", "))
+        "The 'from', 'to', and 'numeric_values' vectors ",
+        "must be of equal length, currently it is: ",
+        paste(ll_lengths, collapse = ", ")
       )
     )
 
-    ll <- as_tibble(label_list[c("from", "to", "numeric_values")])
+    ll <- as_tibble(
+      label_list[c("from", "to", "numeric_values")]
+    )
 
     for (l in unique(label_list$to)) {
       matched_numeric_value <- ll %>%
@@ -188,11 +191,13 @@ harmonize_values <- function(
         distinct(.data$to, .data$numeric_values) %>%
         pull(.data$numeric_values)
 
-      assert_that(length(matched_numeric_value) == 1,
+      assert_that(
+        length(matched_numeric_value) == 1,
         msg = paste0(
-          "in harmonized_list ",
-          l, " is matched with multiple numeric values: <",
-          paste(matched_numeric_value, collapse = ","), ">"
+          "in harmonized_list ", l,
+          " is matched with multiple numeric values: <",
+          paste(matched_numeric_value, collapse = ","),
+          ">"
         )
       )
     }
@@ -203,7 +208,6 @@ harmonize_values <- function(
   }
 
   if (is.null(id)) {
-    # if not otherwise stated, inherit the ID of x, if present
     if (!is.null(attr(x, "id"))) {
       id <- attr(x, "id")
     } else {
@@ -211,14 +215,17 @@ harmonize_values <- function(
     }
   }
 
-  ## Get the original object name for recording it as metadata
-  original_x_name <- deparse(substitute(x))
+  # Harmonize variable labels.
+  if (is.null(harmonize_label)) {
+    harmonize_label <- labelled::var_label(x)
+  }
 
-  ## Harmonize SPSS variable labels, if they exist
-  if (is.null(harmonize_label)) harmonize_label <- labelled::var_label(x)
-  if (is.null(harmonize_label)) harmonize_label <- original_x_name
+  if (is.null(harmonize_label)) {
+    harmonize_label <- original_x_name
+  }
 
-  if (!is.null(harmonize_labels) & validate_harmonize_labels(harmonize_labels)) { ## see assertions.R
+  if (!is.null(harmonize_labels) &
+    validate_harmonize_labels(harmonize_labels)) {
     harmonize_labels <- tibble::as_tibble(harmonize_labels) %>%
       select(all_of(c("from", "to", "numeric_values")))
   }
@@ -233,78 +240,94 @@ harmonize_values <- function(
     false = NA_character_
   )
 
-  if (!is.null(remove)) {
-    harmonize_labels$from <- gsub(remove, "", harmonize_labels$from)
-    original_values$orig_labels <- gsub(remove, "", original_values$orig_labels)
+  if (!fixed && !is.null(remove)) {
+    harmonize_labels$from <- gsub(
+      remove, "", harmonize_labels$from
+    )
+
+    original_values$orig_labels <- gsub(
+      remove, "", original_values$orig_labels
+    )
   }
 
   if (is.na_range_to_values(x)) {
     x <- na_range_to_values(x)
   }
 
+  # Match original value labels.
   if (!is.null(harmonize_labels)) {
-    condition_string <- tolower(gsub("\\.|\\(|\\)", "", harmonize_labels$from))
-    codebook_string <- tolower(gsub("\\.|\\(|\\)", "", original_values$orig_labels))
+    # Historical normalization applies only to regex matching.
+    if (!fixed) {
+      condition_string <- tolower(
+        gsub("\\.|\\(|\\)", "", harmonize_labels$from)
+      )
 
-    original_values$orig_labels <- if_else(
-      # label == "" if not in the harmonization list
-      condition = grepl(paste(condition_string, collapse = "|"),
-        codebook_string,
-        perl = perl
-      ),
-      true = codebook_string,
-      false = ""
-    )
+      codebook_string <- tolower(
+        gsub("\\.|\\(|\\)", "", original_values$orig_labels)
+      )
+
+      original_values$orig_labels <- if_else(
+        condition = grepl(
+          paste(condition_string, collapse = "|"),
+          codebook_string,
+          perl = perl
+        ),
+        true = codebook_string,
+        false = ""
+      )
+    }
 
     code_table <- dplyr::distinct_all(original_values)
-    str <- code_table$orig_labels # string of original values
+    str <- code_table$orig_labels
     code_table$new_labels <- NA_character_
     code_table$new_values <- NA_real_
 
     for (o in seq_along(harmonize_labels$from)) {
-      from_string <- tolower(gsub("\\.|\\(|\\)", "", harmonize_labels$from[o]))
+      if (fixed) {
+        matched <- which(
+          str == harmonize_labels$from[o]
+        )
+      } else {
+        from_string <- tolower(
+          gsub("\\.|\\(|\\)", "", harmonize_labels$from[o])
+        )
 
-      code_table$new_labels[which(grepl(from_string, str))] <- harmonize_labels$to[o]
-      code_table$new_values[which(grepl(from_string, str))] <- harmonize_labels$numeric_values[o]
-
-      # code_table$new_labels [which ( tolower(harmonize_labels$from[o]) == str) ] <- harmonize_labels$to[o]
-      # code_table$new_values [which ( tolower(harmonize_labels$from[o]) == str) ] <- harmonize_labels$numeric_values[o]
-    }
-
-    old_code <- function() {
-      ## Can be removed after extensive testing -------
-      for (r in seq_along(harmonize_labels$to)) {
-        ## harmonize the strings to new labelling by regex
-        str[which(grepl(tolower(harmonize_labels$from[r]), str, perl = perl))] <- harmonize_labels$to[r]
+        matched <- which(grepl(from_string, str))
       }
 
-      add_new_values <- harmonize_labels %>%
-        as_tibble() %>%
-        dplyr::select(tidyselect::all_of(
-          c("to", "numeric_values")
-        )) %>%
-        rlang::set_names(c("new_labels", "new_values"))
+      code_table$new_labels[matched] <-
+        harmonize_labels$to[o]
 
-      code_table <- dplyr::left_join(
-        code_table,
-        add_new_values,
-        by = "new_labels"
-      ) %>%
-        filter(!is.na(.data$new_values))
+      code_table$new_values[matched] <-
+        harmonize_labels$numeric_values[o]
     }
 
     code_table$original_values <- NULL
   } else {
-    # no harmonization is given -----------------------
-    code_table <- get_labelled_attributes(x) ## see below main function
+    # No explicit harmonization rules supplied.
+    code_table <- get_labelled_attributes(x)
     na_labels <- names(na_values)
 
     if (length(na_labels) > 0) {
-      # if there is no valid label harmonization, still check for potential missings
-      potential_na_values <- sapply(na_labels, function(x) paste0("^", x, "|", x))
-      na_regex <- sapply(potential_na_values, function(s) grepl(s, val_label_normalize(code_table$new_labels), perl = perl))
+      potential_na_values <- sapply(
+        na_labels,
+        function(x) paste0("^", x, "|", x)
+      )
+
+      na_regex <- sapply(
+        potential_na_values,
+        function(s) {
+          grepl(
+            s,
+            val_label_normalize(code_table$new_labels),
+            perl = perl
+          )
+        }
+      )
+
       for (c in seq_along(na_labels)) {
-        code_table$new_labels[which(na_regex[, c])] <- na_labels[c]
+        code_table$new_labels[which(na_regex[, c])] <-
+          na_labels[c]
       }
     }
   }
@@ -318,68 +341,57 @@ harmonize_values <- function(
       code_table,
       by = c("x", "orig_labels")
     ) %>%
-    dplyr::mutate(new_values = if_else(
-      condition = is.na(.data$new_labels),
-      true = x,
-      false = .data$new_values
-    )) %>% # invalid labels should be treated elsewhere
+    dplyr::mutate(
+      new_values = if_else(
+        condition = is.na(.data$new_labels),
+        true = x,
+        false = .data$new_values
+      )
+    ) %>%
     dplyr::arrange(.data$new_values)
 
-
-  original_values$x
-  ## define new missing values, not with range
-  ## A message should be given, these are just suspected to be missing
-  new_na_values <- new_value_table$new_values[which(new_value_table$new_values >= 99900)]
-
-  if (!is.null(na_values) & length(na_values) > 0) {
-    # The user gets a message if the state missing range (described with labels) is not empty.
-    potential_na_values <- original_values$x[which(original_values$x %in% as.numeric(na_values))]
-    if (length(potential_na_values) > 0) {
-      unique_potential_na_values <- paste(unique(potential_na_values), collapse = ", ")
-      warning_message <- glue::glue("Variable {original_x_name} has values {unique_potential_na_values} that you mark as missing.")
-      # message ( warning_message)
-    }
-  }
-
-
+  # Define missing values.
   new_na_values <- input_na_values
 
-  # define new value - label pairs
+  # Define harmonized value-label pairs.
   new_labelling <- new_value_table %>%
     dplyr::distinct(.data$new_values, .data$new_labels)
+
   new_labels <- new_labelling$new_values
   names(new_labels) <- new_labelling$new_labels
 
   new_labelling <- new_labelling %>%
-    mutate(new_labels = ifelse(is.na(.data$new_labels),
-      ifelse(.data$new_values %in% input_na_values,
-        names(input_na_values), .data$new_labels
-      ),
-      .data$new_labels
-    ))
+    mutate(
+      new_labels = ifelse(
+        is.na(.data$new_labels),
+        ifelse(
+          .data$new_values %in% input_na_values,
+          names(input_na_values),
+          .data$new_labels
+        ),
+        .data$new_labels
+      )
+    )
 
-  # define original labelling
+  # Define original labelling.
   original_labelling <- new_value_table %>%
     dplyr::distinct(.data$new_values, .data$orig_labels)
 
   original_labels <- original_labelling$new_values
   names(original_labels) <- original_labelling$orig_labels
 
-  # define original numeric code
+  # Define original numeric coding.
   original_numerics <- new_value_table %>%
     dplyr::distinct(.data$new_values, .data$x)
+
   original_numeric_values <- original_numerics$new_values
   names(original_numeric_values) <- original_numerics$x
 
-  # create new numerics
-  new_numerics <- tibble::tibble(x = original_values$x) %>%
+  # Restore observation order.
+  new_numerics <- tibble::tibble(
+    x = original_values$x
+  ) %>%
     dplyr::left_join(original_numerics, by = "x")
-
-  # ifelse ( is.null(labelled::na_values(x)),
-  #         na_values,
-  #         c())
-
-  na_value_labels <- na_values
 
   return_value <- labelled_spss_survey(
     x = new_numerics$new_values,
@@ -391,50 +403,47 @@ harmonize_values <- function(
     name_orig = original_x_name
   )
 
-  add_to_value_range <- (!harmonize_labels$to %in% new_labelling$new_labels)
-  further_valid_labels <- harmonize_labels$numeric_values[add_to_value_range]
-  names(further_valid_labels) <- harmonize_labels$to[add_to_value_range]
+  # Include target labels not observed in the source data.
+  add_to_value_range <-
+    !harmonize_labels$to %in% new_labelling$new_labels
+
+  further_valid_labels <-
+    harmonize_labels$numeric_values[add_to_value_range]
+
+  names(further_valid_labels) <-
+    harmonize_labels$to[add_to_value_range]
 
   new_valid_range_labels <- sort(
     c(
       new_labels,
       further_valid_labels,
-      input_na_values[which(!input_na_values %in% new_labelling$new_labels)]
+      input_na_values[
+        which(!input_na_values %in% new_labelling$new_labels)
+      ]
     )
   )
 
-  new_valid_range_labels_2 <- new_valid_range_labels[unique(names(new_valid_range_labels))]
-  new_valid_range_labels_3 <- new_valid_range_labels_2[!is.na(new_valid_range_labels_2)]
-  new_valid_range_labels_3
+  new_valid_range_labels_2 <-
+    new_valid_range_labels[
+      unique(names(new_valid_range_labels))
+    ]
+
+  new_valid_range_labels_3 <-
+    new_valid_range_labels_2[
+      !is.na(new_valid_range_labels_2)
+    ]
 
   attr(return_value, "labels") <- new_valid_range_labels_3
   attr(return_value, "na_values") <- unique(new_na_values)
-  attr(return_value, paste0(attr(return_value, "id"), "_values")) <- original_numeric_values
+
+  attr(
+    return_value,
+    paste0(attr(return_value, "id"), "_values")
+  ) <- original_numeric_values
 
   assertthat::assert_that(
     inherits(return_value, "haven_labelled_spss")
   )
 
   return_value
-}
-
-#' @importFrom dplyr distinct_all
-#' @keywords internal
-get_labelled_attributes <- function(x) {
-  unlabelled_x <- sapply(attributes(x), function(i) {
-    attributes(i) <- NULL
-    x
-  })[, 1]
-
-  code_table <- tibble::tibble(
-    x = unlabelled_x,
-    new_values = unlabelled_x
-  )
-
-  code_table$orig_labels <- as_character(x)
-  code_table$new_labels <- as_character(x)
-
-  dplyr::distinct_at(code_table, dplyr::vars(
-    all_of(c("x", "new_values", "orig_labels", "new_labels"))
-  ))
 }
