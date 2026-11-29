@@ -548,10 +548,6 @@ crosswalk <- function(survey_list,
     crosswalk_table = crosswalk_table,
     na_values = na_values
   )
-
-  if (!is.null(crosswalked) & length(crosswalked) > 1) {
-    dplyr::bind_rows(crosswalked)
-  } else {
-    crosswalked
-  }
+  
+  dplyr::bind_rows(crosswalked)
 }

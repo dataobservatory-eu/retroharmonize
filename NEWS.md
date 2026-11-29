@@ -16,6 +16,9 @@
   value labels in `crosswalk_table_create()`.
 * Added detection of contradictory value mappings in
   `is.crosswalk_table()`.
+* Fixed the return type of `crosswalk()` to consistently
+  return a data frame, including for single-survey inputs.
+  Previously, single-survey inputs returned a list.
 
 Added regression tests for all six improvements. Public
 function signatures remain unchanged, and no new package

@@ -282,3 +282,31 @@ test_that("Surveys missing from the crosswalk are reported", {
 
   expect_length(result, 1L)
 })
+
+
+test_that("Crosswalk returns a data frame for a single survey", {
+  s <- survey_df(
+    x = tibble::tibble(
+      rowid = c("1", "2"),
+      q1 = c(10, 20)
+    ),
+    identifier = "survey_1",
+    filename = "survey_1.rds"
+  )
+  
+  cw <- tibble::tibble(
+    id = "survey_1",
+    filename = "survey_1.rds",
+    var_name_orig = "q1",
+    var_name_target = "q1"
+  )
+  
+  result <- crosswalk(
+    survey_list = list(s),
+    crosswalk_table = cw
+  )
+  
+  expect_s3_class(result, "data.frame")
+  expect_equal(nrow(result), 2L)
+  expect_equal(result$q1, c(10, 20))
+})
