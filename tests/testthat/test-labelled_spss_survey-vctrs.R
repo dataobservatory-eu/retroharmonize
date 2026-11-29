@@ -62,6 +62,109 @@ test_that("compatible labelled survey vectors have labelled survey prototype", {
 })
 
 
+test_that("Identical code-label mappings are compatible", {
+  x <- labelled_spss_survey(
+    x = c(1, 2),
+    labels = c(Yes = 1, No = 2),
+    id = "survey_1",
+    name_orig = "q1"
+  )
+  
+  y <- labelled_spss_survey(
+    x = c(2, 1),
+    labels = c(Yes = 1, No = 2),
+    id = "survey_2",
+    name_orig = "q1"
+  )
+  
+  expect_no_error(vctrs::vec_ptype2(x, y))
+})
+
+
+test_that("Code-label compatibility is independent of order", {
+  x <- labelled_spss_survey(
+    x = c(1, 2),
+    labels = c(Yes = 1, No = 2),
+    id = "survey_1",
+    name_orig = "q1"
+  )
+  
+  y <- labelled_spss_survey(
+    x = c(1, 2),
+    labels = c(No = 2, Yes = 1),
+    id = "survey_2",
+    name_orig = "q1"
+  )
+  
+  expect_no_error(vctrs::vec_ptype2(x, y))
+})
+
+
+test_that("Contradictory code-label mappings are incompatible", {
+  x <- labelled_spss_survey(
+    x = c(1, 2),
+    labels = c(Yes = 1, No = 2),
+    id = "survey_1",
+    name_orig = "q1"
+  )
+  
+  y <- labelled_spss_survey(
+    x = c(1, 2),
+    labels = c(Yes = 2, No = 1),
+    id = "survey_2",
+    name_orig = "q1"
+  )
+  
+  expect_error(
+    vctrs::vec_ptype2(x, y),
+    class = "vctrs_error_incompatible_type"
+  )
+})
+
+
+test_that("Different value codes are incompatible", {
+  x <- labelled_spss_survey(
+    x = c(1, 2),
+    labels = c(Yes = 1, No = 2),
+    id = "survey_1",
+    name_orig = "q1"
+  )
+  
+  y <- labelled_spss_survey(
+    x = c(1, 3),
+    labels = c(Yes = 1, No = 3),
+    id = "survey_2",
+    name_orig = "q1"
+  )
+  
+  expect_error(
+    vctrs::vec_ptype2(x, y),
+    class = "vctrs_error_incompatible_type"
+  )
+})
+
+
+test_that("Different value labels are incompatible", {
+  x <- labelled_spss_survey(
+    x = c(1, 2),
+    labels = c(Yes = 1, No = 2),
+    id = "survey_1",
+    name_orig = "q1"
+  )
+  
+  y <- labelled_spss_survey(
+    x = c(1, 2),
+    labels = c(Agree = 1, Disagree = 2),
+    id = "survey_2",
+    name_orig = "q1"
+  )
+  
+  expect_error(
+    vctrs::vec_ptype2(x, y),
+    class = "vctrs_error_incompatible_type"
+  )
+})
+
 test_that("vec_c combines compatible labelled survey vectors", {
   x <- labelled_spss_survey(
     x = c(1, 0, 9),

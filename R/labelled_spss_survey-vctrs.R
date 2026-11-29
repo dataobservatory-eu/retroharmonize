@@ -158,6 +158,22 @@ vec_ptype2.retroharmonize_labelled_spss_survey.retroharmonize_labelled_spss_surv
       )
     )
   }
+  
+  # Verify that each value code has the same label.
+  if (!identical(
+    names(x_labels)[order(x_labels)],
+    names(y_labels)[order(y_labels)]
+  )) {
+    stop_incompatible_type(
+      x, y,
+      x_arg = paste(names(x_labels), collapse = ", "),
+      y_arg = paste(names(y_labels), collapse = ", "),
+      details = paste0(
+        "The value code-label mappings must be the same in ",
+        same_in
+      )
+    )
+  }
 
   if (!setequal(attr(x, "na_values"), attr(y, "na_values"))) {
     stop_incompatible_type(
@@ -276,6 +292,7 @@ vec_cast.retroharmonize_labelled_spss_survey.retroharmonize_labelled_spss_survey
 
   name_orig <- paste(vec_c(x_orig_name, to_orig_name), collapse = ", ")
 
+  
   x_na_values <- attr(x, "na_values")
   to_na_values <- attr(to, "na_values")
 

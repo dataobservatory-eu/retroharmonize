@@ -32,3 +32,4 @@ logo.png
 ^\.claude$
 march.sh
 list.sh
+^review-retroharmonize.txt$

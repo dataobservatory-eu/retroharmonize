@@ -81,81 +81,104 @@ import(rlang)
 import(vctrs)
 importFrom(assertthat,assert_that)
 importFrom(cli,cat_line)
-importFrom(dataset,'identifier<-')
-importFrom(dataset,datacite)
-importFrom(dataset,dataset_df)
-importFrom(dataset,defined)
-importFrom(dataset,dublincore)
-importFrom(dataset,is.dataset_df)
-importFrom(dataset,subject_create)
-importFrom(dplyr,across)
-importFrom(dplyr,all_of)
-importFrom(dplyr,any_of)
-importFrom(dplyr,arrange)
-importFrom(dplyr,bind_cols)
-importFrom(dplyr,bind_rows)
-importFrom(dplyr,case_when)
-importFrom(dplyr,distinct)
-importFrom(dplyr,distinct_all)
-importFrom(dplyr,filter)
-importFrom(dplyr,full_join)
-importFrom(dplyr,group_by)
-importFrom(dplyr,if_else)
-importFrom(dplyr,inner_join)
-importFrom(dplyr,left_join)
-importFrom(dplyr,mutate)
-importFrom(dplyr,mutate_all)
-importFrom(dplyr,pull)
-importFrom(dplyr,select)
-importFrom(dplyr,tally)
-importFrom(dplyr,ungroup)
-importFrom(fs,dir_exists)
-importFrom(fs,file_exists)
-importFrom(fs,is_file)
-importFrom(fs,path_ext)
-importFrom(fs,path_ext_remove)
-importFrom(fs,path_file)
+importFrom(dataset,
+  "identifier<-",
+  datacite,
+  dataset_df,
+  defined,
+  dublincore,
+  is.dataset_df,
+  subject_create
+)
+importFrom(dplyr,
+  across,
+  all_of,
+  any_of,
+  arrange,
+  bind_cols,
+  bind_rows,
+  case_when,
+  distinct,
+  distinct_all,
+  filter,
+  full_join,
+  group_by,
+  if_else,
+  inner_join,
+  left_join,
+  mutate,
+  mutate_all,
+  pull,
+  select,
+  tally,
+  ungroup
+)
+importFrom(fs,
+  dir_exists,
+  file_exists,
+  is_file,
+  path_ext,
+  path_ext_remove,
+  path_file
+)
 importFrom(glue,glue)
-importFrom(haven,format_tagged_na)
-importFrom(haven,is.labelled)
-importFrom(haven,labelled)
-importFrom(haven,labelled_spss)
-importFrom(haven,read_dta)
-importFrom(haven,read_spss)
+importFrom(haven,
+  format_tagged_na,
+  is.labelled,
+  labelled,
+  labelled_spss,
+  read_dta,
+  read_spss
+)
 importFrom(here,here)
-importFrom(labelled,"var_label<-")
-importFrom(labelled,`var_label<-`)
-importFrom(labelled,labelled)
-importFrom(labelled,na_range)
-importFrom(labelled,na_values)
-importFrom(labelled,to_character)
-importFrom(labelled,to_labelled)
-importFrom(labelled,val_labels)
-importFrom(labelled,var_label)
+importFrom(labelled,
+  "var_label<-",
+  labelled,
+  na_range,
+  na_values,
+  to_character,
+  to_labelled,
+  val_labels,
+  var_label
+)
 importFrom(magrittr,"%>%")
-importFrom(purrr,map)
-importFrom(purrr,reduce)
-importFrom(purrr,safely)
-importFrom(purrr,set_names)
-importFrom(rlang,.data)
-importFrom(rlang,set_names)
+importFrom(purrr,
+  map,
+  reduce,
+  safely,
+  set_names
+)
+importFrom(rlang,
+  .data,
+  set_names
+)
 importFrom(snakecase,to_snake_case)
-importFrom(stats,median)
-importFrom(stats,quantile)
-importFrom(stats,weighted.mean)
+importFrom(stats,
+  median,
+  quantile,
+  weighted.mean
+)
 importFrom(stringr,str_extract)
-importFrom(tibble,as_tibble)
-importFrom(tibble,deframe)
-importFrom(tibble,rowid_to_column)
-importFrom(tibble,tibble)
-importFrom(tidyr,nest)
-importFrom(tidyr,unnest)
-importFrom(tidyr,unnest_longer)
-importFrom(tidyselect,all_of)
-importFrom(tidyselect,everything)
-importFrom(utils,bibentry)
-importFrom(utils,head)
-importFrom(utils,object.size)
-importFrom(utils,person)
-importFrom(utils,read.csv)
+importFrom(tibble,
+  as_tibble,
+  deframe,
+  rowid_to_column,
+  tibble
+)
+importFrom(tidyr,
+  nest,
+  unnest,
+  unnest_longer
+)
+importFrom(tidyselect,
+  all_of,
+  everything
+)
+importFrom(utils,
+  bibentry,
+  head,
+  object.size,
+  person,
+  read.csv
+)
 importFrom(vctrs,vec_data)
