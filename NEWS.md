@@ -31,6 +31,10 @@
   missing, malformed, or duplicate IDs and filenames.
 * Simplified validation logic and reduced reliance on
   assertthat.
+* Improved diagnostics for invalid survey identifiers,
+  missing survey files and malformed harmonization mappings.
+* Added comprehensive unit tests for internal validation
+  functions and survey identifier retrieval.
 
 Added regression tests for all six improvements. Public
 function signatures remain unchanged, and no new package
