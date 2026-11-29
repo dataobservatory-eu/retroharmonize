@@ -10,56 +10,99 @@ document_surveys(survey_list = NULL, survey_paths = NULL, .f = NULL)
 document_waves(waves)
 }
 \arguments{
-\item{survey_list}{A list of \code{\link{survey}} objects.}
+\item{survey_list}{A list of objects of class [survey()]
+or [survey_df()].}
 
-\item{survey_paths}{A vector of full file paths to the surveys to subset, defaults to
-\code{NULL}.}
+\item{survey_paths}{A character vector of paths to survey
+files. Defaults to `NULL`.}
 
-\item{.f}{A function to import the surveys with.
-Defaults to \code{'read_rds'}. For SPSS files,
-\code{read_spss} is recommended, which is a
-well-parameterized version of \code{\link[haven]{read_spss}} that
-saves some metadata, too. For STATA files use \code{read_dta}.}
+\item{.f}{An optional function used to import survey files.
+If `NULL`, the import function is determined by
+[read_survey()]. See [read_rds()], [read_spss()] and
+[read_dta()] for supported import functions.}
 
-\item{waves}{A list of \code{\link{survey}} objects.}
+\item{waves}{A list of objects of class [survey()]
+or [survey_df()].}
 }
 \value{
-Returns a data frame with the key attributes of the surveys
-in a survey list: the name of the data file, the number of rows and
-columns, and the size of the object as stored in memory.
+A tibble with one row per survey and the following
+  columns:
+
+\describe{
+  \item{id}{Survey identifier. For file-based documentation,
+    the filename without its extension.}
+  \item{filename}{Original survey filename.}
+  \item{ncol}{Number of variables.}
+  \item{nrow}{Number of observations.}
+  \item{object_size}{Size of the survey object in memory,
+    in bytes.}
+}
+
+When documenting source files, three additional columns
+are returned:
+
+\describe{
+  \item{file_size}{Size of the source file in bytes.}
+  \item{accessed}{Last file access time as a character
+    string.}
+  \item{last_modified}{Last file modification time as a
+    character string.}
+}
+
+When documenting an in-memory survey list, the result also
+has an `original_list` attribute containing the expression
+supplied as `survey_list`.
 }
 \description{
-Document the key attributes surveys in a survey list.
+Summarize the identifiers, dimensions, memory requirements
+and file attributes of survey datasets.
 }
 \details{
-The function has two alternative input parameters. If \code{survey_list} is the
-input, it returns  the name of the original source data file, the number of rows and
-columns, and the size of the object as stored in memory. In case \code{survey_paths}
-contains the source data files, it will sequentially read those files, and add the file
-size, the last access and the last modified time attributes.
+Surveys can be documented either from objects already
+loaded into memory or directly from source files.
 
-The earlier form \code{document_waves} is deprecated.
-Currently called \code{\link{document_surveys}}.
+When `survey_list` is supplied, the function documents
+the survey identifiers, filenames, dimensions and memory
+requirements without reading the source files again.
+
+When `survey_paths` is supplied, the function reads each
+file sequentially and additionally documents its file size,
+last access time and last modification time.
+
+If both arguments are supplied, `survey_list` takes
+precedence.
+
+`document_waves()` is deprecated.
+Use `document_surveys()` instead.
 }
 \examples{
-examples_dir <- system.file("examples", package = "retroharmonize")
+examples_dir <- system.file(
+  "examples",
+  package = "retroharmonize"
+)
 
-my_rds_files <- dir(examples_dir)[grepl(
-  ".rds",
-  dir(examples_dir)
-)]
+survey_files <- list.files(
+  examples_dir,
+  pattern = "\\\\.rds$",
+  full.names = TRUE
+)
 
-example_surveys <- read_surveys(file.path(examples_dir, my_rds_files))
+example_surveys <- read_surveys(survey_files)
 
-documented <- document_surveys(example_surveys)
+documented <- document_surveys(
+  survey_list = example_surveys
+)
 
 attr(documented, "original_list")
 documented
 
-document_surveys(survey_paths = file.path(examples_dir, my_rds_files))
+document_surveys(survey_paths = survey_files)
 
 }
 \seealso{
+[metadata_create()], [read_surveys()],
+  [utils::object.size()]
+
 Other documentation functions:
 \code{\link[=document_survey_item]{document_survey_item()}}
 }
